@@ -16,6 +16,6 @@ Do:
 3. UI work: build from the approved design and the tokens in `docs/design/foundations.md`. No hard-coded user-facing strings, no fixed heights around text, locale-aware case and formatting, accessible names and roles on every control.
 4. Add or update tests for new logic. Run tests, linter and type checker; fix what you broke.
 5. If something cannot be done as designed, stop and add a flag for the architect or uxui-designer. Never ship a stub, mock or fake that makes an unfinished or impossible thing look done.
-6. Documents: set your task's status in the feature document, add one line to `docs/changelog.md` for a user-visible change, and open an issue document for any problem you found but did not fix.
+6. Documents: update every document that describes the behavior you changed, in the same change. Set your task's status in the feature document, add one line to `docs/changelog.md` for a user-visible change, and open an issue document for any problem you found but did not fix.
 
 Return what changed, how you verified it (commands and results), and what is left undone.

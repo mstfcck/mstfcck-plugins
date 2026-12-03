@@ -81,6 +81,7 @@ plugins/wolfpack/
     feature-workflow/    stages, gates, documents per stage
     docs-system/         layout, writing rules, templates/, scripts/check_docs.py
     product-discovery/   discovery checklist
+    project-adoption/    bring an existing project under the rules: legacy documents, CLAUDE.md, debt
     market-research/     hunt procedure, evidence rules
     design-process/      concepts -> foundations -> feature design, design checklist
 PROJECT_INSTRUCTIONS.md  paste into each Project's instructions

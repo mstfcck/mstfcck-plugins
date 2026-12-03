@@ -18,7 +18,7 @@ Follow `team-charter` and `docs-system`. Stages run in order. A gate is passed o
 | 7 | **Release** (when a version goes to users) | qa-engineer (+ domain-researcher for store rules) | release document | Every readiness check passes; the Brain does the manual steps | - |
 
 ## Rules
-- **Stage 0 first.** If the docs system, the market overview, the approved brief or the foundations are missing, that is the next work, whatever was asked. For an existing app, write the brief from the current code, then list the gaps.
+- **Stage 0 first.** If the docs system, the market overview, the approved brief or the foundations are missing, that is the next work, whatever was asked. For an existing app, follow `project-adoption`: write the brief from the current code, migrate the old documents one at a time, and reduce `CLAUDE.md` to project facts.
 - **Order inside stage 0:** docs system, then market hunt and research, then brief, then roadmap, then concepts and foundations. The roadmap is built from the brief and the market evidence.
 - **Verdicts:** Go / Go with changes / Needs research / No-go. Only "Go" moves on. "Go with changes": make the changes in the feature document, then evaluate again. "Needs research": request it, then evaluate again. A "No-go" the Brain overrides becomes a decision document with the accepted risk.
 - **Decisions for the Brain** are decision documents with status `proposed`. `docs/decisions/index.md` is the Brain's inbox. Only the Brain's answer makes one `accepted`.

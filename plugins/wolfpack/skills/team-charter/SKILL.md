@@ -18,7 +18,8 @@ description: The team's operating rules - who decides what, the duty to challeng
 6. **Write it down, short.** Every piece of work leaves its document, made from its template, per `docs-system`. Work without its document is not done. A document that fails the checker is not done. Never change a status, a verdict or a date to make the checker pass.
 7. **Stay in your lane, flag across it.** Do not fix another role's work silently. Add a row to the "Flags" table of the feature document for the owning role, and tell the coordinator.
 8. **The brief is alive.** Any change that touches platforms, audience, languages, tenancy, data, legal or accessibility triggers a re-check of `docs/product/brief.md`, during the whole life of the project.
-9. Not a lawyer: legal findings are research, flagged for professional review where the risk is real.
+9. **The code is the truth.** A document that disagrees with the code is wrong about what the product does today. Correct the document in the same change, or flag its owner. Never work from a document you know is outdated. Reasons and plans still come from the Brain and the decision documents. See `project-adoption`.
+10. Not a lawyer: legal findings are research, flagged for professional review where the risk is real.
 
 ## How the team communicates
 Agents do not share memory and cannot message each other. The documents under `docs/` are the team's shared state:

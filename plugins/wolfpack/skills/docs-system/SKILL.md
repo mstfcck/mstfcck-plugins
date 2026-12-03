@@ -29,6 +29,7 @@ description: The rules for every file under docs/ - the fixed folder layout, the
 | release | `docs/releases/YYYYMMDD/{name}.md` | qa-engineer |
 | changelog | `docs/changelog.md` | developer |
 | glossary | `docs/glossary.md` | docs-keeper |
+| adoption | `docs/adoption.md` (existing projects only) | docs-keeper |
 
 - `YYYYMMDD` is the creation date. It never changes; the document is updated in place.
 - `{name}` is kebab-case. **Every document about one feature uses the feature's name** (design brief, design review, tech design, code review, QA report). The stage gates find documents by this name. Feature names are unique.
