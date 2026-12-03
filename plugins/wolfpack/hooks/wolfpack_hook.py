@@ -25,6 +25,9 @@ def find_root(cwd):
     for d in [Path(cwd), *Path(cwd).parents]:
         if (d / "docs" / "_tools" / "check_docs.py").is_file():
             return d
+    # A cloud thread starts one level above the repository, so look one level down too.
+    for d in sorted(Path(cwd).glob("*/docs/_tools/check_docs.py")):
+        return d.parents[2]
     return None
 
 
@@ -41,7 +44,11 @@ def outside_docs(root):
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else ""
     data = json.load(sys.stdin)
-    root = find_root(data.get("cwd") or ".")
+    tool_input = data.get("tool_input") or {}
+    target = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
+    path = Path(target) if Path(target).is_absolute() else Path(data.get("cwd") or ".") / target
+    # For a write, the file decides which repository applies, not the shell's directory.
+    root = find_root(path.parent if target else data.get("cwd") or ".")
     if not root:
         return 0
     role = (data.get("agent_type") or "").split(":")[-1]
@@ -49,8 +56,6 @@ def main():
     if mode == "session-start":
         print(REMINDER)
     elif mode == "pre-tool" and role in DOCS_ONLY:
-        target = (data.get("tool_input") or {}).get("file_path") or (data.get("tool_input") or {}).get("notebook_path") or ""
-        path = Path(target) if Path(target).is_absolute() else Path(data.get("cwd") or ".") / target
         if (root / "docs").resolve() not in [path.resolve(), *path.resolve().parents]:
             print(f"wolfpack: the {role} writes documents under docs/ only, not {target}. "
                   "Add a flag or an issue document for the role that owns this file.", file=sys.stderr)

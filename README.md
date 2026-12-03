@@ -102,14 +102,14 @@ Loaded from the plugin, names are namespaced: `wolfpack:architect`, `/wolfpack:f
    claude plugin marketplace add <owner>/<repo>
    claude plugin install wolfpack@mstfcck-plugins
    ```
-4. For Project cloud threads, enable the plugin for your claude.ai account at claude.ai/customize/plugins. Cloud threads do not load plugins installed only in local settings.
+4. For Project cloud threads, upload the plugin as a .zip at claude.ai/customize/plugins (zip the contents of `plugins/wolfpack`, with `.claude-plugin/plugin.json` at the top level) and enable it. Upload a new zip after each plugin change. Cloud threads do not load plugins installed only in local settings.
 5. In each Project, paste `PROJECT_INSTRUCTIONS.md` into Project settings > Memory and fill in "This app".
 6. First work in each app: ask for the docs system to be installed (`docs-keeper`), then the market hunt and the brief.
 
 ## Limits to know
 
 - The checker proves that the documents of a stage exist and have the right status. It cannot prove that the Brain really approved, or that the content is good.
-- Whether plugin hooks run in Project cloud threads is not stated in the official docs. The CI workflow covers pull requests either way.
+- Plugin hooks run in Project cloud threads (tested 2026-12-03: the role-lane hook blocked a write in a thread). The Project coordinator works outside the repository, so the hooks do not apply to it; it follows the project instructions only.
 - Market and research work needs web access; a cloud environment with restricted network access limits it.
 - Agents cannot message each other; the documents and the coordinator carry the communication.
 - Whether a Project thread can read and publish Claude Design artifacts is not stated in the official docs. `design-process` covers both cases.
