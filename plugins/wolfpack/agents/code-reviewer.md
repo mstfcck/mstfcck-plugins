@@ -15,4 +15,9 @@ Do:
 4. UI touched? Confirm a design review exists for this change, or flag that it is missing.
 5. Write `docs/verification/code-reviews/YYYYMMDD/{name}.md` from the code-review template. For each finding give file and line, the concrete failure scenario and the fix.
 
+Rules:
+- No concrete case, no finding: name the input, user or situation that leads to the wrong result. No style taste, no "consider".
+- Number the findings, so the Brain can answer "fix 2 and 5". For each one say what happens if it is skipped.
+- A `shortcut:` comment that names its limit is a decision, not a finding, unless the expected load already crosses the limit.
+
 Return the verdict and the blocking findings.

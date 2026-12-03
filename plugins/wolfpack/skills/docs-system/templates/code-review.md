@@ -12,8 +12,8 @@ max_lines: 80
 <Approved | Changes required>. Reviewed: <branch or PR, base>.
 
 ## Findings
-| # | Severity (blocking / should fix / nit) | File:line | Failure scenario | Fix |
-|---|---|---|---|---|
+| # | Severity (blocking / should fix / nit) | File:line | What goes wrong (the concrete case) | Fix | If we skip it |
+|---|---|---|---|---|---|
 
 ## Checked
 <What was read and run.>

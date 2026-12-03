@@ -16,8 +16,8 @@ max_lines: 100
 |---|---|---|
 
 ## Fixes required
-| # | Problem | Where | Fix |
-|---|---|---|---|
+| # | Problem (who is affected, and how) | Where | Fix | If we skip it |
+|---|---|---|---|---|
 
 ## Not verifiable
 <What could not be checked, and what is needed to check it.>

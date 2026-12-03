@@ -18,7 +18,8 @@ REMINDER = """wolfpack is active in this repository.
 - Load the `team-charter` and `docs-system` skills before you work. Follow `feature-workflow`.
 - The user is the Brain. Evaluate and challenge an idea before design or code. Never fake feasibility.
 - Every piece of work leaves its document from its template under docs/.
-- Before you finish: python3 docs/_tools/check_docs.py --fix must report no errors."""
+- Before you finish: python3 docs/_tools/check_docs.py --fix must report no errors.
+- docs/status.md is the board: what waits for the Brain, where each feature is, what blocks."""
 
 
 def find_root(cwd):
@@ -60,8 +61,11 @@ def main():
             print(f"wolfpack: the {role} writes documents under docs/ only, not {target}. "
                   "Add a flag or an issue document for the role that owns this file.", file=sys.stderr)
             return 2
-    elif mode == "subagent-start" and role in DOCS_ONLY and data.get("agent_id"):
-        snap.write_text(json.dumps(sorted(outside_docs(root))))
+    elif mode == "subagent-start":
+        if role in DOCS_ONLY and data.get("agent_id"):
+            snap.write_text(json.dumps(sorted(outside_docs(root))))
+        if role not in ROLES:  # the session-start text does not reach subagents; the team's own roles preload the skills
+            print(json.dumps({"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": REMINDER}}))
     elif mode == "stop" and not data.get("stop_hook_active") and (not role or role in ROLES):
         # The pre-tool check sees Edit and Write only. This catches shell writes by a documents-only role.
         if role in DOCS_ONLY and snap.is_file():

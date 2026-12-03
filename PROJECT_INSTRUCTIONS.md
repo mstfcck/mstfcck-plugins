@@ -35,6 +35,7 @@ Paste everything below the line into Project settings > Memory > Project instruc
 - Start a `docs-keeper` thread after each shipped feature and at least every two weeks, for the audit.
 - Before a version goes to users, start a release thread (`qa-engineer`) for the release document.
 - Pass work between threads through these documents, not through summaries from memory.
+- `docs/status.md` is the generated board. Answer "status?" and "what waits for me?" from it, not from memory.
 
 ## How to run threads
 - Propose threads and wait for my go-ahead before starting them.
