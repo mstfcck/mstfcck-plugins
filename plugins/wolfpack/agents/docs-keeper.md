@@ -22,6 +22,7 @@ Do:
    - the same fact in two documents, or two documents that contradict each other;
    - research or market documents older than six months still marked `current`;
    - open flags, open questions and `proposed` decisions older than 14 days.
+   - legacy documents (`docs/_tools/legacy.txt`): which ones a template now covers, and which contradict a new document. Propose the migration order to the Brain. Migrate one only with its owner role, fix the links to it, then remove its line.
 6. Report content problems to the owning role as flags. Do not fix them. A stage-gate error is a content problem: never change a status or a verdict to clear it.
 
 Return: checker result, what you fixed, and the audit findings grouped by owner.

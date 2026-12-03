@@ -109,6 +109,9 @@ def scan(root, templates, today):
     """Return (errors, warnings, {index path: [(rel, meta)]}, [(rel, meta, body)])."""
     errors, warnings, indexes, found = [], [], {}, []
     docs = root / "docs"
+    legacy_file = docs / "_tools" / "legacy.txt"
+    legacy = set(legacy_file.read_text(encoding="utf-8").split("\n")) if legacy_file.is_file() else set()
+    waiting = 0
     for f in sorted(docs.rglob("*.md")):
         rel = f.relative_to(root).as_posix()
         if f.name == "index.md" or any(p.startswith("_") for p in f.relative_to(docs).parts):
@@ -116,6 +119,9 @@ def scan(root, templates, today):
         text = f.read_text(encoding="utf-8")
         meta, body = parse(text)
         t = templates.get(meta.get("type"))
+        if not t and rel in legacy:  # written before the docs system; exempt until someone migrates it
+            waiting += 1
+            continue
         if not t:
             errors.append(f"{rel}: missing frontmatter or unknown type '{meta.get('type')}'")
             continue
@@ -156,6 +162,8 @@ def scan(root, templates, today):
         n = long_sentences(body)
         if n:
             warnings.append(f"{rel}: {n} sentence(s) over {MAX_WORDS} words")
+    if waiting:
+        warnings.append(f"{waiting} legacy document(s) not yet migrated to a template (docs/_tools/legacy.txt)")
     return errors, warnings, indexes, found
 
 
@@ -260,6 +268,14 @@ def init(root, ci=False):
     if src.resolve() != dst.resolve():
         shutil.copytree(src, dst, dirs_exist_ok=True)
     tools = root / "docs" / "_tools"
+    if not tools.exists():  # first install: documents already in docs/ become legacy, exempt from the form checks
+        docs, types = root / "docs", set(load_templates(dst))
+        old = [f.relative_to(root).as_posix() for f in sorted(docs.rglob("*.md"))
+               if f.name != "index.md" and not any(p.startswith("_") for p in f.relative_to(docs).parts)
+               and parse(f.read_text(encoding="utf-8"))[0].get("type") not in types]
+        if old:
+            tools.mkdir(parents=True)
+            (tools / "legacy.txt").write_text("\n".join(old) + "\n", encoding="utf-8")
     tools.mkdir(parents=True, exist_ok=True)
     if HERE != tools.resolve():
         shutil.copy(Path(__file__).resolve(), tools / "check_docs.py")
@@ -271,6 +287,16 @@ def init(root, ci=False):
 
 def selftest():
     today = datetime.date(2026, 12, 3)
+    with tempfile.TemporaryDirectory() as tmp:  # an existing docs folder: old documents pass, new free-form ones do not
+        root = Path(tmp)
+        (root / "docs").mkdir()
+        (root / "docs/old.md").write_text("# Old\n", encoding="utf-8")
+        init(root)
+        errors, warnings = run(root, fix=True, today=today)
+        assert not errors and "1 legacy document(s)" in warnings[0], (errors, warnings)
+        (root / "docs/new.md").write_text("# New\n", encoding="utf-8")
+        init(root)
+        assert "docs/new.md: missing frontmatter" in run(root, fix=True, today=today)[0][0]
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         init(root, ci=True)
