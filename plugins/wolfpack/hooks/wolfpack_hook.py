@@ -92,9 +92,21 @@ def act(mode, data, root, role, path, target, snap):
             print(json.dumps({"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": REMINDER}}))
     elif mode == "stop" and not data.get("stop_hook_active") and (not role or role in ROLES):
         # The pre-tool check sees Edit and Write only. This catches shell writes by a documents-only role.
+        viol = state_dir(root) / "violations.json"
+        if not role and viol.is_file():
+            now = outside_docs(root)
+            left = [f"{r}: {line}" for r, line in json.loads(viol.read_text()) if line in now]
+            viol.unlink()
+            if left:
+                print("wolfpack: a role that writes documents only changed files outside docs/:\n" + "\n".join(left[:20])
+                      + "\nUndo these changes, or tell the Brain why they stay.", file=sys.stderr)
+                return 2
         if role in DOCS_ONLY and snap.is_file():
             new = sorted(outside_docs(root) - set(json.loads(snap.read_text())))
             if new:
+                # A cloud thread does not hold a subagent on this exit code, so the main session checks again when it stops.
+                held = json.loads(viol.read_text()) if viol.is_file() else []
+                viol.write_text(json.dumps(held + [[role, line] for line in new]))
                 print(f"wolfpack: files outside docs/ changed while the {role} worked:\n" + "\n".join(new[:20])
                       + "\nThis role writes documents only. Undo your changes to these files. "
                       "If another agent made them, say so in your report.", file=sys.stderr)
