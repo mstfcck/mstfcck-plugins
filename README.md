@@ -120,6 +120,7 @@ Loaded from the plugin, names are namespaced: `wolfpack:architect`, `/wolfpack:f
 
 ## Customizing
 
+- A hook seems to do nothing? Read `.git/wolfpack/hook.log` in the repository: one line per hook run, with the event, the role and the exit code.
 - Add your own rules to the checklists in `skills/`.
 - New document type: add a template to `skills/docs-system/templates/` with `type`, `path`, `index`, `status`, `owner`, `max_lines`, then a row in the `docs-system` layout table.
 - Change `model` per agent to balance cost and quality.

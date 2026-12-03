@@ -4,6 +4,7 @@
 Does nothing unless the working directory is inside a repository that has the
 wolfpack docs system (docs/_tools/check_docs.py). Never fails a session on its own errors.
 """
+import datetime
 import json
 import subprocess
 import sys
@@ -32,12 +33,28 @@ def find_root(cwd):
     return None
 
 
+def state_dir(root):
+    """Where the hook keeps its snapshots and its log: inside .git, so it is never committed."""
+    d = root / ".git" / "wolfpack" if (root / ".git").is_dir() else Path(tempfile.gettempdir()) / "wolfpack"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def log(root, text):
+    """One line per hook run in .git/wolfpack/hook.log, to answer "why did the hook do nothing?"."""
+    f = state_dir(root) / "hook.log"
+    old = f.read_text(encoding="utf-8")[-50_000:] if f.is_file() else ""
+    f.write_text(old + f"{datetime.datetime.now().isoformat(timespec='seconds')} {text}\n", encoding="utf-8")
+
+
 def outside_docs(root):
     """Changed files outside docs/, as a set of git status and numstat lines. Empty if not a git repository."""
     # shortcut: a second edit to an untracked file is not seen, hash file contents if that matters
     out = set()
     for cmd in (["status", "--porcelain", "-uall"], ["diff", "HEAD", "--numstat"]):
         r = subprocess.run(["git", "-C", str(root), *cmd, "--", ".", ":!docs"], capture_output=True, text=True, timeout=10)
+        if r.returncode:
+            log(root, f"git {cmd[0]} failed ({r.returncode}): {r.stderr.strip()[:200]}")
         out.update(l for l in r.stdout.splitlines() if l.strip())
     return out
 
@@ -53,7 +70,14 @@ def main():
     if not root:
         return 0
     role = (data.get("agent_type") or "").split(":")[-1]
-    snap = Path(tempfile.gettempdir()) / f"wolfpack-{data.get('agent_id')}.json"
+    snap = state_dir(root) / f"agent-{data.get('agent_id')}.json"
+    code = act(mode, data, root, role, path, target, snap)
+    log(root, f"{mode} event={data.get('hook_event_name')} role={role or '-'} agent_id={data.get('agent_id') or '-'} "
+              f"cwd={data.get('cwd')} snapshot={'yes' if snap.is_file() else 'no'} exit={code}")
+    return code
+
+
+def act(mode, data, root, role, path, target, snap):
     if mode == "session-start":
         print(REMINDER)
     elif mode == "pre-tool" and role in DOCS_ONLY:
