@@ -1,0 +1,12 @@
+{
+  "name": "mstfcck-plugins",
+  "description": "A disciplined software team for Claude Code Projects: researches the market, challenges ideas, designs before building, checks localization and accessibility, and documents every step from fixed templates.",
+  "owner": { "name": "mstfcck" },
+  "plugins": [
+    {
+      "name": "wolfpack",
+      "source": "./plugins/wolfpack",
+      "description": "A disciplined software team for Claude Code Projects: researches the market, challenges ideas, designs before building, checks localization and accessibility, and documents every step from fixed templates."
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+---
+type: brief
+path: docs/product/brief.md
+index: docs/index.md
+status: draft | approved
+owner: product-strategist
+max_lines: 150
+---
+# <Product>: product brief
+
+## One-liner
+<What it is, for whom, in one sentence.>
+
+## Problem and value
+
+## Target users
+<Age group, expertise, context of use, accessibility needs.>
+
+## Market position
+<How it differs from the competitors. Link to docs/market/overview.md.>
+
+## Platforms
+| Platform | In scope | Min OS / device | Input | Distribution | Requirements checked (research link, date) |
+|---|---|---|---|---|---|
+
+## Users and tenancy
+
+## Languages and regions
+<Supported locales, default locale, RTL yes / no.>
+
+## Legal and compliance
+
+## Accessibility target
+
+## Data, backend and offline
+
+## Security
+
+## Business model
+
+## Technical constraints
+
+## Non-goals
+
+## Success measure
+
+## Open questions
+| Question | Status (Assumed / Unknown) | Owner |
+|---|---|---|
+
+## Risks
+
+## Log
+- YYYY-MM-DD <role>: <what changed, one line>

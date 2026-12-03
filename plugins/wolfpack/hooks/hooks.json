@@ -1,0 +1,20 @@
+{
+  "description": "wolfpack: remind each session of the team rules, keep non-coding roles out of the code, and block finishing while the docs check fails. Active only in repositories that use the wolfpack docs system.",
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/wolfpack_hook.py", "session-start"], "timeout": 10 }] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Edit|Write|NotebookEdit", "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/wolfpack_hook.py", "pre-tool"], "timeout": 10 }] }
+    ],
+    "SubagentStart": [
+      { "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/wolfpack_hook.py", "subagent-start"], "timeout": 15 }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/wolfpack_hook.py", "stop"], "timeout": 60 }] }
+    ],
+    "SubagentStop": [
+      { "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/wolfpack_hook.py", "stop"], "timeout": 60 }] }
+    ]
+  }
+}

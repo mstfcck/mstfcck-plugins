@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""wolfpack hooks. Usage: wolfpack_hook.py session-start | pre-tool | subagent-start | stop  (hook JSON on stdin).
+
+Does nothing unless the working directory is inside a repository that has the
+wolfpack docs system (docs/_tools/check_docs.py). Never fails a session on its own errors.
+"""
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROLES = {"product-strategist", "market-hunter", "domain-researcher", "uxui-designer", "design-reviewer",
+         "architect", "developer", "code-reviewer", "qa-engineer", "docs-keeper"}
+# Roles that write documents only. The architect (spikes), developer and qa-engineer (tests) write code.
+DOCS_ONLY = ROLES - {"architect", "developer", "qa-engineer"}
+REMINDER = """wolfpack is active in this repository.
+- Load the `team-charter` and `docs-system` skills before you work. Follow `feature-workflow`.
+- The user is the Brain. Evaluate and challenge an idea before design or code. Never fake feasibility.
+- Every piece of work leaves its document from its template under docs/.
+- Before you finish: python3 docs/_tools/check_docs.py --fix must report no errors."""
+
+
+def find_root(cwd):
+    for d in [Path(cwd), *Path(cwd).parents]:
+        if (d / "docs" / "_tools" / "check_docs.py").is_file():
+            return d
+    return None
+
+
+def outside_docs(root):
+    """Changed files outside docs/, as a set of git status and numstat lines. Empty if not a git repository."""
+    # shortcut: a second edit to an untracked file is not seen, hash file contents if that matters
+    out = set()
+    for cmd in (["status", "--porcelain", "-uall"], ["diff", "HEAD", "--numstat"]):
+        r = subprocess.run(["git", "-C", str(root), *cmd, "--", ".", ":!docs"], capture_output=True, text=True, timeout=10)
+        out.update(l for l in r.stdout.splitlines() if l.strip())
+    return out
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else ""
+    data = json.load(sys.stdin)
+    root = find_root(data.get("cwd") or ".")
+    if not root:
+        return 0
+    role = (data.get("agent_type") or "").split(":")[-1]
+    snap = Path(tempfile.gettempdir()) / f"wolfpack-{data.get('agent_id')}.json"
+    if mode == "session-start":
+        print(REMINDER)
+    elif mode == "pre-tool" and role in DOCS_ONLY:
+        target = (data.get("tool_input") or {}).get("file_path") or (data.get("tool_input") or {}).get("notebook_path") or ""
+        path = Path(target) if Path(target).is_absolute() else Path(data.get("cwd") or ".") / target
+        if (root / "docs").resolve() not in [path.resolve(), *path.resolve().parents]:
+            print(f"wolfpack: the {role} writes documents under docs/ only, not {target}. "
+                  "Add a flag or an issue document for the role that owns this file.", file=sys.stderr)
+            return 2
+    elif mode == "subagent-start" and role in DOCS_ONLY and data.get("agent_id"):
+        snap.write_text(json.dumps(sorted(outside_docs(root))))
+    elif mode == "stop" and not data.get("stop_hook_active") and (not role or role in ROLES):
+        # The pre-tool check sees Edit and Write only. This catches shell writes by a documents-only role.
+        if role in DOCS_ONLY and snap.is_file():
+            new = sorted(outside_docs(root) - set(json.loads(snap.read_text())))
+            if new:
+                print(f"wolfpack: files outside docs/ changed while the {role} worked:\n" + "\n".join(new[:20])
+                      + "\nThis role writes documents only. Undo your changes to these files. "
+                      "If another agent made them, say so in your report.", file=sys.stderr)
+                return 2
+        result = subprocess.run([sys.executable, str(root / "docs" / "_tools" / "check_docs.py"), str(root)],
+                                capture_output=True, text=True, timeout=50)
+        errors = [l for l in result.stdout.splitlines() if l.startswith("ERROR")]
+        if result.returncode == 1 and errors:
+            print("wolfpack: the docs check fails. Fix these before you finish, or tell the Brain why you cannot:\n"
+                  + "\n".join(errors[:20]), file=sys.stderr)
+            return 2
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as e:  # a broken hook must not block the session
+        print(f"wolfpack hook skipped: {e}", file=sys.stderr)
+        sys.exit(0)

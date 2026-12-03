@@ -1,0 +1,49 @@
+---
+type: feature
+path: docs/backlog/features/{date}/{name}.md
+index: docs/backlog/index.md
+status: idea | evaluating | approved | designing | building | verifying | shipped | rejected
+owner: product-strategist
+max_lines: 120
+ui: yes | no
+---
+# <Feature title>
+
+## Idea
+<The Brain's idea, in 1 to 3 sentences.>
+
+## Evaluation
+Verdict: <Go | Go with changes | Needs research | No-go>
+- Strengths:
+- Weaknesses and risks:
+- Cheaper alternative:
+- Market evidence: <links to docs/market/>
+- Brief impact: <none | sections that change>
+
+## Scope
+- In:
+- Out:
+
+## Acceptance criteria
+- [ ] Given <state>, when <action>, then <result>.
+
+## Open questions
+| Question | Recommended answer | Status |
+|---|---|---|
+
+## Links
+- Design brief:
+- Technical design:
+- Reviews:
+- Decisions:
+
+## Tasks
+| # | Task | Owner | Status |
+|---|---|---|---|
+
+## Flags
+| Date | From | For | Problem | Status |
+|---|---|---|---|---|
+
+## Log
+- YYYY-MM-DD <role>: <what changed, one line>

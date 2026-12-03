@@ -1,0 +1,38 @@
+---
+name: design-process
+description: How the team designs before building - concept directions first, then foundations, then per-feature designs as Claude Design artifacts, each checked against the localization, accessibility, platform and states checklist. Use for any new product, new screen, UI change, design review, or when creating or updating a design artifact.
+---
+# Design process
+
+Follow `team-charter` and `docs-system`. Design is decided before development, for new projects and for every later UI change.
+
+## Inputs (read first)
+`docs/product/brief.md` (users, platforms, locales, accessibility target), platform guideline research in `docs/research/`, competitor profiles in `docs/market/`, and `docs/design/foundations.md` if it exists. If the brief is missing or unapproved, stop: design has nothing to stand on.
+
+## Phase A - Concepts (new product or redesign)
+1. Write 2 to 4 distinct concepts, one `design-concept` document each.
+2. Each concept shows the same 2 or 3 key screens, as artboards side by side, so the Brain can compare.
+3. Recommend one, with the reason. The Brain chooses; record it as a decision document.
+
+## Phase B - Foundations
+Write `docs/design/foundations.md` for the chosen concept: tokens, components and states, navigation per platform, locales, accessibility target, and where the design system lives. Everything later builds on this; no one-off styles.
+
+## Phase C - Feature design (every UI change)
+1. Write the `design-brief` document.
+2. Produce or update the design from that brief (see "The design artifact").
+3. The design-reviewer audits it against [design-checklist.md](design-checklist.md) and writes a `design-review` document.
+4. Fix blocking findings and review again. Then the Brain approves, and the design brief becomes `approved`.
+
+## The design artifact
+- Designs and design systems are Claude Design artifacts. An artifact is a canvas of artboards.
+- Record every artifact URL in the "Links" section of its design brief, and the design system's URL in the foundations. The URL is how other roles find the design.
+- If your session can read and publish artifacts, create or update the artifact yourself from the design brief, and read it directly when you review or build.
+- If it cannot, say so in your report. Then the Brain makes the change in Claude Design from the design brief, and the review uses an export.
+- Lay out one artboard per screen, per state and per locale that matters, so problems are visible side by side.
+- Never mark a design as reviewed or approved if you did not open the artifact or its export.
+
+## Rules
+- Real content in every supported language, never English-only mockups.
+- Designing for a TV means designing focus states and remote navigation first.
+- The checklist is run on every UI change, including "small" ones.
+- A finding the designer disagrees with goes to the Brain; it is not ignored.

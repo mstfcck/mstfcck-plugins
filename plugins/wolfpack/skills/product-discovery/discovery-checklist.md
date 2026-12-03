@@ -1,0 +1,81 @@
+# Discovery checklist
+
+Give every item a status: Decided / Assumed / Unknown / N/A. Items marked (research) must be verified against current official sources, with URL and date.
+
+## 1. Problem and value
+- Who has the problem, how do they solve it today, why is that not good enough?
+- What existing products do this, and what do their users praise and complain about? (market-hunter) What is different here?
+- Is this for the Brain alone, a small group, or the public?
+
+## 2. Target users
+- Age group: children, teens, adults, elderly, mixed. Children in scope changes privacy law, store category, content rating, ads and design.
+- Expertise: general public or domain experts?
+- Context of use: phone on the go, desk, TV from the sofa, car, shared family device?
+- Accessibility needs beyond the baseline?
+
+## 3. Platforms
+- Which platforms and form factors: phone, tablet, TV, desktop, web, watch, car?
+- Per platform (research): store review rules that affect this kind of app, minimum OS and device, required APIs and entitlements, input method (touch, remote / D-pad, keyboard, pointer), design guidelines, distribution (store, sideload, web).
+- Native per platform, cross-platform framework, or web? Why?
+- Which platform first, and what do the others cost later?
+
+## 4. Users and tenancy
+- No account, single user, profiles on one device, multi-user accounts, or multi-tenant (organizations)?
+- Roles and permissions? Parental controls?
+- Sign-in method, account recovery, account deletion (required by some stores - research).
+
+## 5. Languages and regions
+- Supported locales at launch and later. Default locale.
+- Right-to-left languages? Non-Latin scripts?
+- Regional differences: formats, content, pricing, law.
+- Who translates, and how are translations kept current?
+
+## 6. Legal and compliance (research; flag for professional review)
+- Privacy: which laws apply by user location (for example GDPR, KVKK, CCPA), what personal data is processed, consent, privacy policy.
+- Children's data rules if children can use it.
+- Content rights and licensing: does the app distribute, link to, or only play user-supplied content? Store policy on this.
+- Accessibility law that applies to the product and market.
+- Third-party licences: open-source, codecs, fonts, SDK terms.
+- Payments: store billing rules, tax.
+- Encryption / export declarations required by stores.
+
+## 7. Accessibility
+- Target standard (default: WCAG 2.2 AA plus each platform's accessibility guidelines).
+- Screen reader, text scaling, captions, remote-only or keyboard-only use, reduced motion.
+
+## 8. Data, backend and offline
+- Where does data live: device only, user's cloud, our backend?
+- Sync between devices? Conflict handling? Backup and restore?
+- Works offline? What degrades?
+- Retention and deletion.
+
+## 9. Security
+- What is sensitive (credentials, tokens, URLs with secrets, payment)? Where is it stored?
+- Threats that matter for this product. Abuse cases.
+
+## 10. Business model
+- Free, paid, subscription, ads, donations, none (personal)?
+- Running costs: servers, APIs, licences, store fees. Who pays at 10 users and at 10,000?
+
+## 11. Technical feasibility (research)
+- Formats, protocols, codecs, DRM or hardware features the idea depends on: supported on every target platform?
+- Third-party services or APIs: terms, limits, price, stability.
+- Performance limits on the weakest target device.
+- What is the hardest technical part, and has it been proven with a spike?
+
+## 12. Operations
+- Updates, crash reporting, analytics (and their privacy impact), support channel.
+- Who maintains it, and how much time is realistic?
+
+## 13. Name and brand (research)
+- Is the name free: app stores, domains, social handles, package registries? Is it a registered trademark in the target regions?
+- Does the name work in every supported language (meaning, pronunciation, characters)?
+
+## 14. Release and store presence (research)
+- Per store: listing text, screenshots and video in every supported locale; age rating; privacy declarations; export declarations.
+- Review time, rejection risks for this kind of app, and the rules for updates.
+- Beta channel, staged rollout, rollback.
+
+## 15. Scope and success
+- The smallest version worth using. Explicit non-goals.
+- How do we know it works: one measurable signal.

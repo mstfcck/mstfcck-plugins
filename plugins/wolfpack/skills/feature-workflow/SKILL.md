@@ -1,0 +1,31 @@
+---
+name: feature-workflow
+description: The team's stage-and-gate workflow for any idea, feature or change - Foundation, Evaluate, Design, Architecture, Build, Verify, Ship, Release - with which agent runs each stage, which document it leaves, and what the Brain must approve. Use when a new idea arrives and when starting, planning or continuing any piece of work.
+---
+# Feature workflow
+
+Follow `team-charter` and `docs-system`. Stages run in order. A gate is passed only when its condition is true and its document exists with the right status. The Brain's approval is never assumed. The docs checker enforces the gates through the feature's `status`.
+
+| # | Stage | Agents | Documents | Gate | Feature status after |
+|---|-------|--------|-----------|------|------|
+| 0 | **Foundation** (once, then kept current) | docs-keeper, market-hunter, domain-researcher, product-strategist, uxui-designer | docs system; glossary; market overview and competitors; research; brief; roadmap; concepts; foundations | Brain approved the brief and the roadmap, and chose a design concept | - |
+| 1 | **Evaluate** | product-strategist (+ market-hunter, domain-researcher) | feature document with verdict | Verdict is "Go" and the Brain approved the feature | `approved` |
+| 2 | **Design** | uxui-designer, then design-reviewer | design brief, design artifact, design review | Review is `approved` and the Brain approved the design | `designing` |
+| 3 | **Architecture** | architect | tech design, decisions, tasks in the feature document | Feasible, and the Brain approved the listed decisions | `designing` |
+| 4 | **Build** | developer (one per task) | code and tests, task status, changelog line | Tests, linter, type checks pass | `building` |
+| 5 | **Verify** | code-reviewer, qa-engineer, design-reviewer (if UI changed) | code review, QA report, design review, issues | No blocking finding; every criterion passes or is "not verifiable" | `verifying` |
+| 6 | **Ship** | docs-keeper, then the Brain | docs check clean; PR links the feature document | Brain merges | `shipped` |
+| 7 | **Release** (when a version goes to users) | qa-engineer (+ domain-researcher for store rules) | release document | Every readiness check passes; the Brain does the manual steps | - |
+
+## Rules
+- **Stage 0 first.** If the docs system, the market overview, the approved brief or the foundations are missing, that is the next work, whatever was asked. For an existing app, write the brief from the current code, then list the gaps.
+- **Order inside stage 0:** docs system, then market hunt and research, then brief, then roadmap, then concepts and foundations. The roadmap is built from the brief and the market evidence.
+- **Verdicts:** Go / Go with changes / Needs research / No-go. Only "Go" moves on. "Go with changes": make the changes in the feature document, then evaluate again. "Needs research": request it, then evaluate again. A "No-go" the Brain overrides becomes a decision document with the accepted risk.
+- **Decisions for the Brain** are decision documents with status `proposed`. `docs/decisions/index.md` is the Brain's inbox. Only the Brain's answer makes one `accepted`.
+- **Every idea re-checks the brief and the market.** If the idea changes platforms, audience, languages, tenancy, data, legal or accessibility, update the brief and roadmap before stage 2.
+- **No UI code without stage 2.** A change with no user-facing effect has `ui: no` in its feature document and skips stage 2.
+- **Small changes** (bug fix, copy fix) start from an issue document and may skip stages 2 and 3 when they do not apply. Stage 5 never skips.
+- **Going back is normal.** If a later stage proves an earlier document wrong, return to that stage and correct the document. Do not patch around it.
+- **Design-reviewer runs on every UI change**, not only on new features.
+- **Every stage ends** with its documents written and `check_docs.py --fix` clean. Set the feature's status only when the stage's gate is passed.
+- **Never bend a gate.** Do not change a status, a verdict or `ui` to make the checker pass. If a gate blocks you, stop and report.
