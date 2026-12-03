@@ -14,7 +14,7 @@ Follow `team-charter` and `docs-system`. Stages run in order. A gate is passed o
 | 3 | **Architecture** | architect | tech design, decisions, tasks in the feature document | Feasible, and the Brain approved the listed decisions | `designing` |
 | 4 | **Build** | developer (one per task) | code and tests, task status, changelog line | Tests, linter, type checks pass | `building` |
 | 5 | **Verify** | code-reviewer, qa-engineer, design-reviewer (if UI changed) | code review, QA report, design review, issues | No blocking finding; every criterion passes or is "not verifiable" | `verifying` |
-| 6 | **Ship** | docs-keeper, then the Brain | docs check clean; PR links the feature document | Brain merges | `shipped` |
+| 6 | **Ship** | docs-keeper, then the Brain or the thread | docs check clean; PR links the feature document | Merged: by the Brain (`merge: brain`, the default) or by the thread (`merge: auto`) | `shipped` |
 | 7 | **Release** (when a version goes to users) | qa-engineer (+ domain-researcher for store rules) | release document | Every readiness check passes; the Brain does the manual steps | - |
 
 ## Rules
@@ -28,4 +28,5 @@ Follow `team-charter` and `docs-system`. Stages run in order. A gate is passed o
 - **Going back is normal.** If a later stage proves an earlier document wrong, return to that stage and correct the document. Do not patch around it.
 - **Design-reviewer runs on every UI change**, not only on new features.
 - **Every stage ends** with its documents written and `check_docs.py --fix` clean. Set the feature's status only when the stage's gate is passed.
-- **Never bend a gate.** Do not change a status, a verdict or `ui` to make the checker pass. If a gate blocks you, stop and report.
+- **Merging.** The default is `merge: brain` in the feature document: no agent merges, the Brain does. The Brain can allow automatic merge for one feature or for the whole project. Then the product-strategist sets `merge: auto` and writes the Brain's words in the Log. With `merge: auto`, the thread that owns the pull request merges it and does not ask again, when all of these are true: the latest code review is `approved`, the latest QA report is `passed`, the docs check is clean, the CI checks pass, and no blocking flag is open. After the merge it sets the feature to `shipped`. If one condition is false, it does not merge; it reports which one.
+- **Never bend a gate.** Do not change a status, a verdict, `ui` or `merge` to make the checker pass or to merge. Only the Brain's words set `merge: auto`. If a gate blocks you, stop and report.

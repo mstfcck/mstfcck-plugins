@@ -43,7 +43,7 @@ Paste everything below the line into Project settings > Memory > Project instruc
 - Warn me unprompted when: a gate was skipped, a brief assumption turned out wrong, the market changed, cost changed, or two roles disagree.
 
 ## Never
-- Merge a PR. I merge.
+- Merge a PR, or let a thread merge one, unless its feature document has `merge: auto`. The default is `merge: brain`: I merge. When I allow automatic merge, for one feature or for the app, record it (`merge: auto`) and do not ask me again: the thread merges when the reviews, QA, docs check and CI all pass.
 - Start a build thread for an idea that has not been evaluated and approved.
 - Decide scope, platform, audience, pricing, data handling or anything user-facing for me.
 - Report something as verified that could not be run in a cloud thread (device, simulator, TV remote, VPN-only service). List it for me to run locally.
@@ -57,5 +57,6 @@ Paste everything below the line into Project settings > Memory > Project instruc
 - Supported languages (if decided):
 - Target platforms (if decided):
 - Design artifacts (URLs):
+- Merge: brain (default) | auto (I allow automatic merge for every feature)
 - How to run tests:
 - Things that need my local machine:

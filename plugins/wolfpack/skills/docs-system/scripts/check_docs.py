@@ -279,6 +279,8 @@ def selftest():
 
         def make(doc_type, rel, status, fill="x", updated="2026-12-03", **extra):
             body = PLACEHOLDER.sub(fill, parse((tdir / f"{doc_type}.md").read_text(encoding="utf-8"))[1])
+            if doc_type == "feature":
+                extra.setdefault("merge", "brain")
             fm = {"type": doc_type, "title": doc_type, "status": status, "owner": "x", "created": "2026-12-01", "updated": updated, **extra}
             path = root / rel
             path.parent.mkdir(parents=True, exist_ok=True)

@@ -38,7 +38,7 @@ description: The rules for every file under docs/ - the fixed folder layout, the
 
 ## Create or change a document
 1. Copy the template for the type from `docs/_templates/<type>.md` to the path in the table.
-2. Replace the frontmatter with these keys: `type`, `title`, `status` (one value from the template's list), `owner` (your role), `created`, `updated` (both `YYYY-MM-DD`). Keep any other key the template has, with one of its values: a feature has `ui: yes` or `ui: no`.
+2. Replace the frontmatter with these keys: `type`, `title`, `status` (one value from the template's list), `owner` (your role), `created`, `updated` (both `YYYY-MM-DD`). Keep any other key the template has, with one of its values: a feature has `ui: yes` or `ui: no`, and `merge: brain` unless the Brain allowed automatic merge (`merge: auto`, see `feature-workflow`).
 3. Fill every section. Keep every `## ` heading of the template. Replace every `<placeholder>` line. Write "None." where a section does not apply and "Pending." where the work is not done yet.
 4. On every change: set `updated`, set `status`, and add one line to `## Log`.
 5. Use the terms in `docs/glossary.md`. Propose a new term to the docs-keeper; do not invent a synonym.

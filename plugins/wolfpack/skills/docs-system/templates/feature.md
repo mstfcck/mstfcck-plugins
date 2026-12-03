@@ -6,6 +6,7 @@ status: idea | evaluating | approved | designing | building | verifying | shippe
 owner: product-strategist
 max_lines: 120
 ui: yes | no
+merge: brain | auto
 ---
 # <Feature title>
 

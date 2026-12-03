@@ -14,7 +14,7 @@ Brain's idea
   -> Architecture  architect                                                 feasibility, tech design, tasks
   -> Build         developer
   -> Verify        code-reviewer, qa-engineer, design-reviewer
-  -> Ship          docs-keeper check, then the Brain merges
+  -> Ship          docs-keeper check, then the Brain merges (or the thread, if the Brain set `merge: auto`)
   -> Release       qa-engineer                                               release document, store checklist
 ```
 
