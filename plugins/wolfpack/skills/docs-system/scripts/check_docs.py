@@ -210,7 +210,7 @@ def gates(found):
     names = [Path(r).stem for r, _, _ in by.get("feature", [])]
     for n in sorted({n for n in names if names.count(n) > 1}):
         errors.append(f"docs/backlog/features: the name '{n}' is used by more than one feature. Names must be unique.")
-    def need_at(level, name, ui, body, sec, priv, perf):
+    def need_at(level, name, ui, body, sec, priv, perf, updated=""):
         need = []
         if level >= ORDER.index("approved"):
             v = verdict(body)
@@ -253,6 +253,16 @@ def gates(found):
                 need.append(f"the latest privacy-review '{name}' approved (or 'privacy: none')")
             if perf and sum(l.startswith("|") for l in section(latest("qa-report", name)[2], "Performance").splitlines()) < 3:
                 need.append(f"measurements in the 'Performance' section of qa-report '{name}' (or 'performance: none')")
+            # A chosen tool that nobody set up: the check it stands for did not run. Older features are left alone.
+            for _, tm, tb in by.get("tooling", []):
+                for row in section(tb, "Tools").splitlines():
+                    c = [x.strip() for x in row.strip().strip("|").split("|")]
+                    if len(c) < 9 or c[4].lower() != "to set up" or updated < str(tm.get("updated", "")):
+                        continue
+                    if (ui and c[-1] == "design-reviewer") or (sec and c[-1] == "security-reviewer") \
+                            or (perf and c[1].lower().startswith("performance")):
+                        need.append(f"tool row {c[0]} of docs/tooling.md ('{c[1]}' on {c[2]}) set up and 'in use', "
+                                    "or set to 'gap' with a question for the Brain")
         return need
 
     missing = {}  # feature path -> (next status, what that status still needs)
@@ -262,9 +272,9 @@ def gates(found):
             continue
         level, name, ui = ORDER.index(status), Path(rel).stem, meta.get("ui") != "no"
         flags = [meta.get(k) == "required" for k in ("security", "privacy", "performance")]
-        errors += [f"{rel}: status '{status}' needs {n}" for n in need_at(level, name, ui, body, *flags)]
+        errors += [f"{rel}: status '{status}' needs {n}" for n in need_at(level, name, ui, body, *flags, str(meta.get("updated", "")))]
         if level + 1 < len(ORDER):
-            missing[rel] = (ORDER[level + 1], need_at(level + 1, name, ui, body, *flags))
+            missing[rel] = (ORDER[level + 1], need_at(level + 1, name, ui, body, *flags, str(meta.get("updated", ""))))
     return errors, missing
 
 
@@ -543,6 +553,18 @@ def selftest():
         check("measurements in the 'Performance' section of qa-report")
         qa = root / "docs/verification/qa/20261203/sample-feature.md"
         qa.write_text(qa.read_text().replace("## Manual steps", "| 1 | 200 ms | 140 ms | k6, local | pass |\n\n## Manual steps"))
+        check()
+
+        def tool(status, updated):
+            head = f"---\ntype: tooling\ntitle: Tooling\nstatus: current\nowner: architect\ncreated: 2000-01-01\nupdated: {updated}\n---\n"
+            row = f"|---|---|---|---|---|---|---|---|---|\n| 1 | Secret scan | All | x | {status} | x | x | x | security-reviewer |\n"
+            (root / "docs/tooling.md").write_text(PLACEHOLDER.sub("x", head + parse(
+                (root / "docs/_templates/tooling.md").read_text())[1].replace("|---|---|---|---|---|---|---|---|---|\n", row)))
+        tool("to set up", "2000-01-01")
+        check("tool row 1 of docs/tooling.md ('Secret scan' on All) set up")
+        tool("to set up", "2999-01-01")  # the row is newer than the feature: an older feature is left alone
+        check()
+        tool("gap", "2000-01-01")
         check()
         feature.write_text(feature.read_text().replace("ui: no", "ui: yes"))
         check("criterion rows in the 'Accessibility (WCAG 2.2)' section of design-review 'sample-feature'")

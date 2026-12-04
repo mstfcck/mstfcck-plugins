@@ -34,6 +34,25 @@ def memory(root):
     return "\n\nThe Brain's standing decisions (docs/memory.md):\n" + text.split("---\n", 2)[-1].strip()[:8000]
 
 
+def tooling(root, role):
+    """Tool rows that are not ready, so the gap is seen when the work starts, not after it."""
+    f = root / "docs" / "tooling.md"
+    text = f.read_text(encoding="utf-8") if f.is_file() else ""
+    rows = []
+    for line in text.split("\n## Tools", 1)[-1].split("\n## ", 1)[0].splitlines():
+        c = [x.strip() for x in line.strip().strip("|").split("|")]
+        if len(c) >= 9 and c[4] in ("gap", "to set up") and (role not in ROLES or c[-1] == role):
+            rows.append(f"- row {c[0]}, {c[4]}: {c[1]} on {c[2]} (owner: {c[-1]})")
+    if not rows:
+        return ""
+    return ("\n\nTools not ready (docs/tooling.md):\n" + "\n".join(rows[:15])
+            + "\nWhen the work needs one of these checks, do not only note it. Follow `toolchain`: the owner chooses the tool, "
+              "a developer task sets it up in the same piece of work, and the Brain is told. "
+              "A role that cannot set it up ends its report with a `Tool actions` list, and the lead thread then starts "
+              "the set-up task itself without asking the Brain (size XS or S, no cost, no secret, nothing sent to a third party). "
+              "A narrow request is not a reason to leave the gap open.")
+
+
 def find_root(cwd):
     for d in [Path(cwd), *Path(cwd).parents]:
         if (d / "docs" / "_tools" / "check_docs.py").is_file():
@@ -90,7 +109,7 @@ def main():
 
 def act(mode, data, root, role, path, target, snap):
     if mode == "session-start":
-        print(REMINDER + memory(root))
+        print(REMINDER + memory(root) + tooling(root, role))
     elif mode == "pre-tool" and role in DOCS_ONLY:
         if (root / "docs").resolve() not in [path.resolve(), *path.resolve().parents]:
             print(f"wolfpack: the {role} writes documents under docs/ only, not {target}. "
@@ -100,7 +119,7 @@ def act(mode, data, root, role, path, target, snap):
         if role in DOCS_ONLY and data.get("agent_id"):
             snap.write_text(json.dumps(sorted(outside_docs(root))))
         # The session-start text does not reach subagents. The team's own roles preload the skills, so they get the memory only.
-        context = ("" if role in ROLES else REMINDER) + memory(root)
+        context = ("" if role in ROLES else REMINDER) + memory(root) + tooling(root, role)
         if context:
             print(json.dumps({"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": context.strip()}}))
     elif mode == "stop" and not data.get("stop_hook_active") and (not role or role in ROLES):

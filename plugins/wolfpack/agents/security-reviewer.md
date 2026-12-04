@@ -22,4 +22,4 @@ For a project audit: follow "Audit a whole project".
 
 Return the verdict, the level, the count of pass / fail / not verifiable, the blocking findings, and the manual steps for the Brain.
 
-Tools: you own the tool rows of your craft in `docs/tooling.md`. When a check you need has no tool, or the tool does not fit the platform, follow the `toolchain` skill: choose it, have it set up, report it. Do not wait for the Brain to name a tool.
+Tools: you own the tool rows of your craft in `docs/tooling.md`. When a check you need has no tool, or the tool does not fit the platform, follow the `toolchain` skill: choose it, have it set up, report it. Do not wait for the Brain to name a tool. When your work needs a check whose row is `gap` or `to set up`, do the check by hand, then end your report with a `Tool actions` list (row, tool, role that sets it up) so the set-up starts in the same piece of work.

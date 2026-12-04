@@ -45,12 +45,16 @@ Do not wait to be asked.
 - **A baseline is written** (accessibility, security, privacy, performance): its owner makes sure each check it names has a tool row. The baseline's "Tools" section links to `docs/tooling.md`.
 - **A feature brings a new platform or a new kind of check:** the architect adds the rows in the technical design stage, before the build.
 - **A tool is missing, broken, abandoned or does not fit:** whoever finds it sets the row to `gap` and flags the owner.
+- **Your work needs a check now and its row is `gap` or `to set up`:** a note in your document is not enough. Do the check by hand for this change and say that you did. Then act: if you write code, set the tool up as below. If you write documents only, end your report with a `Tool actions` list: the row, the tool, the role that sets it up, and whether the Brain must answer first.
+- **A report has a `Tool actions` list:** the lead thread starts each set-up task in the same piece of work, before it calls the work done. It does not ask the Brain, unless the list below applies. Then it tells the Brain what was set up.
 
 ## Acting on a gap
 1. The owner role chooses the tool by the rules above and writes the row: the tool, why this one, what was rejected and why, the command, what it cannot check. Status `to set up`.
 2. Setting it up is a small code change: an issue document, a `chore/...` branch, a developer task of size XS or S. It needs no evaluation, design or approval from the Brain. It still gets a code review.
-3. When the command runs and is in CI, set the row to `in use`.
-4. Tell the Brain in the report: what was missing, what you chose and why, what it will not catch.
+3. Run it for real, and show that it can fail: break one thing on purpose, see the failure, undo it. If the environment cannot run it (no SDK, no network, a sandbox), the row stays `to set up` and the report gives the exact commands for the Brain or CI.
+4. If a new check fails on code that was already there, record the existing findings as a baseline so that it fails on new findings only, and record the existing ones as debt. Do not fix them in the set-up change.
+5. When the command runs and is in CI, set the row to `in use`.
+6. Tell the Brain in the report: what was missing, what you chose and why, what it will not catch.
 
 ## Ask the Brain first only when
 - the tool or service costs money, or needs an account, a licence key or a secret;
@@ -63,6 +67,7 @@ Then it is a `proposed` decision with your recommendation. Do not set anything u
 
 ## Rules
 - A row without a command that someone has run is not `in use`.
+- A feature cannot be `shipped` while a tool row its checks depend on is `to set up`: the design-reviewer's rows for `ui: yes`, the security-reviewer's rows for `security: required`, the performance rows for `performance: required`. The docs check reports it. Set the tool up, or set the row to `gap` with a question for the Brain. Features older than the row are left alone.
 - Never report a check as done by a tool that is not in `docs/tooling.md`.
 - Never choose a tool because it is the one you know from another platform.
 - A `gap` is not a failure to hide. It is on the board until someone closes it.
