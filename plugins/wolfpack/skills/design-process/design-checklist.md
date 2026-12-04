@@ -15,6 +15,7 @@ Run on every design and every UI change. Result per item: Pass / Fail (blocking 
 - [ ] Dates, numbers, currency, plurals and sort order follow the locale.
 
 ## B. Accessibility
+These items are the common failures, for a quick self-check. The full list is the WCAG 2.2 criteria of `docs/accessibility/baseline.md`; the review records it criterion by criterion (`accessibility-conformance`).
 - [ ] Contrast: text at least 4.5:1, large text and UI components / focus indicators at least 3:1, in every theme.
 - [ ] Meaning never depends on color alone.
 - [ ] Target size: at least 24 by 24 CSS px (WCAG 2.2), and the platform minimum (commonly 44 by 44 pt on iOS, 48 by 48 dp on Android).

@@ -4,7 +4,7 @@ description: How the team designs before building - concept directions first, th
 ---
 # Design process
 
-Follow `team-charter` and `docs-system`. Design is decided before development, for new projects and for every later UI change.
+Follow `team-charter`, `docs-system` and `accessibility-conformance`. Design is decided before development, for new projects and for every later UI change.
 
 ## Inputs (read first)
 `docs/product/brief.md` (users, platforms, locales, accessibility target), platform guideline research in `docs/research/`, competitor profiles in `docs/market/`, and `docs/design/foundations.md` if it exists. If the brief is missing or unapproved, stop: design has nothing to stand on.
@@ -15,12 +15,12 @@ Follow `team-charter` and `docs-system`. Design is decided before development, f
 3. Recommend one, with the reason. The Brain chooses; record it as a decision document.
 
 ## Phase B - Foundations
-Write `docs/design/foundations.md` for the chosen concept: tokens, components and states, navigation per platform, locales, accessibility target, and where the design system lives. Everything later builds on this; no one-off styles.
+First write `docs/accessibility/baseline.md` (`accessibility-conformance`): the team picks the WCAG 2.2 level and the added criteria, and asks the Brain only where that skill says. Then write `docs/design/foundations.md` for the chosen concept: tokens, components and states, navigation per platform, locales, accessibility target, and where the design system lives. Everything later builds on this; no one-off styles.
 
 ## Phase C - Feature design (every UI change)
 1. Write the `design-brief` document.
 2. Produce or update the design from that brief (see "The design artifact").
-3. The design-reviewer audits it against [design-checklist.md](design-checklist.md) and writes a `design-review` document.
+3. The design-reviewer audits it against [design-checklist.md](design-checklist.md) and against the WCAG 2.2 criteria of the baseline, and writes a `design-review` document. After the UI is built, the same review runs again on the real UI.
 4. Fix blocking findings and review again. Then the Brain approves, and the design brief becomes `approved`.
 
 ## The design artifact

@@ -236,6 +236,8 @@ def gates(found):
                     need.append(f"an approved design-brief '{name}' (or 'ui: no')")
                 if single("design-foundations") != "approved":
                     need.append("an approved docs/design/foundations.md")
+                if single("accessibility-baseline") != "approved":
+                    need.append("an approved docs/accessibility/baseline.md (or 'ui: no')")
                 if latest("design-review", name)[1] != "approved":
                     need.append(f"the latest design-review '{name}' approved")
         if level >= ORDER.index("shipped"):
@@ -243,6 +245,8 @@ def gates(found):
                 need.append(f"the latest code-review '{name}' approved")
             if latest("qa-report", name)[1] != "passed":
                 need.append(f"the latest qa-report '{name}' passed")
+            if ui and sum(l.startswith("|") for l in section(latest("design-review", name)[2], "Accessibility (WCAG 2.2)").splitlines()) < 3:
+                need.append(f"criterion rows in the 'Accessibility (WCAG 2.2)' section of design-review '{name}' (or 'ui: no')")
             if sec and latest("security-review", name)[1] != "approved":
                 need.append(f"the latest security-review '{name}' approved (or 'security: none')")
             if priv and latest("privacy-review", name)[1] != "approved":
@@ -496,6 +500,8 @@ def selftest():
         make("design-brief", "docs/design/features/20261202/sample-feature.md", "approved")
         make("design-foundations", "docs/design/foundations.md", "approved")
         make("design-review", "docs/design/reviews/20261202/sample-feature.md", "approved")
+        check("needs an approved docs/accessibility/baseline.md")
+        make("accessibility-baseline", "docs/accessibility/baseline.md", "approved", wcag="AA")
         check()
         make("design-review", "docs/design/reviews/20261203/sample-feature.md", "changes-required")
         check("the latest design-review 'sample-feature' approved")
@@ -526,6 +532,10 @@ def selftest():
         check("measurements in the 'Performance' section of qa-report")
         qa = root / "docs/verification/qa/20261203/sample-feature.md"
         qa.write_text(qa.read_text().replace("## Manual steps", "| 1 | 200 ms | 140 ms | k6, local | pass |\n\n## Manual steps"))
+        check()
+        feature.write_text(feature.read_text().replace("ui: no", "ui: yes"))
+        check("criterion rows in the 'Accessibility (WCAG 2.2)' section of design-review 'sample-feature'")
+        feature.write_text(feature.read_text().replace("ui: yes", "ui: no"))
         check()
         make("feature", "docs/backlog/features/20261203/sample-feature.md", "idea", ui="no")
         check("used by more than one feature")

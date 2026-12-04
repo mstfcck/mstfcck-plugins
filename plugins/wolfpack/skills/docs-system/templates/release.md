@@ -17,7 +17,8 @@ max_lines: 100
 | Every feature in scope is `shipped` | | |
 | Docs check is clean | | |
 | QA reports passed on every target platform | | |
-| Design review approved for every UI change | | |
+| Design review approved for every UI change, with its WCAG 2.2 rows | | |
+| Every "not verifiable" accessibility row checked on a device, with the assistive technology the baseline names | | |
 | Changelog lists every user-visible change | | |
 | No open blocking issue | | |
 | Security review approved for every `security: required` feature; no open `risk` issue of severity blocking or high | | |

@@ -21,6 +21,7 @@ Follow `team-charter` and `docs-system`. The goal: an existing project follows t
 | Estimates | Sizes XS to XL, never people or time |
 | Merging | `merge: brain` unless the Brain allows `auto` |
 | Design | Design before code; foundations; a design review on every UI change (`design-process`) |
+| Accessibility | WCAG 2.2, at least level AA, checked criterion by criterion on every UI change (`accessibility-conformance`) |
 | Security | OWASP ASVS 5.0 at a level the Brain chose (`security-verification`) |
 | Privacy | Markets, researched laws, data inventory, core checklist (`privacy-compliance`) |
 | Performance | A budget in numbers, measured |
@@ -53,7 +54,7 @@ Where the standard says nothing (language, framework, naming, test tools, CI set
    - *Project rule* that is specific to this code (build and test commands, naming, things never to do here): keep it.
    The result is a short `CLAUDE.md`: what this repository is, how to build and test it, its own rules, and "this project uses the wolfpack plugin; documents are under `docs/`". Show the Brain the diff before it merges. Never delete a rule the Brain wrote without the Brain's approval.
 7. **Debt.** A structure problem in the code that you find on the way (dead code, duplicated logic, a missing test, an outdated dependency) becomes an issue document with kind `debt`. Do not fix it inside a migration pull request. The Brain puts debt on the roadmap.
-8. **Security, privacy and performance** (security-reviewer, privacy-reviewer, architect, qa-engineer). Write the security baseline, the privacy baseline and the performance budget from what the code does today; use the project's existing documents on these subjects as sources and link them. The data inventory comes from the code, not from the privacy notice. Then run one project audit for security (`security-verification`) and one for privacy (`privacy-compliance`), both "Audit a whole project", and measure each budget once. Each failure becomes an issue document, kind `risk` or `debt`. Do not fix them inside the adoption. Features that were shipped before the adoption do not get reviews after the fact.
+8. **Accessibility, security, privacy and performance** (uxui-designer, design-reviewer, security-reviewer, privacy-reviewer, architect, qa-engineer). Write the accessibility baseline, the security baseline, the privacy baseline and the performance budget from what the code does today; use the project's existing documents on these subjects as sources and link them. The data inventory comes from the code, not from the privacy notice. Then run one accessibility audit of the main screens against the baseline's criteria (a design review named `project-audit`), one project audit for security (`security-verification`) and one for privacy (`privacy-compliance`), both "Audit a whole project", and measure each budget once. Each failure becomes an issue document, kind `risk` or `debt`. Do not fix them inside the adoption. Features that were shipped before the adoption do not get reviews after the fact.
 9. **Done** when no "Standards" row is pending, `legacy.txt` is empty or holds only documents the Brain chose to keep, every `CLAUDE.md` row is `done`, and the checker is clean. Set `docs/adoption.md` to `done`.
 
 ## During normal work, in every project

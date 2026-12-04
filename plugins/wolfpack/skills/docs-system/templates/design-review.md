@@ -4,7 +4,7 @@ path: docs/design/reviews/{date}/{name}.md
 index: docs/design/index.md
 status: approved | changes-required
 owner: design-reviewer
-max_lines: 100
+max_lines: 140
 ---
 # Design review: <feature>
 
@@ -13,6 +13,11 @@ max_lines: 100
 
 ## Results
 | Checklist item | Result (Pass / Fail blocking / Fail / N/A / Not verifiable) | Evidence |
+|---|---|---|
+
+## Accessibility (WCAG 2.2)
+<Level and added criteria from docs/accessibility/baseline.md. One row for each criterion this change can affect.>
+| SC | Result (pass / fail / not applicable / not verifiable) | Evidence (measured value, file:line, artboard) |
 |---|---|---|
 
 ## Fixes required

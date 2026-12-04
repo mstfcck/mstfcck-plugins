@@ -35,6 +35,7 @@ Every document under `docs/` has a fixed type, path and template. Indexes are ge
 | `docs/decisions/YYYYMMDD/{name}.md` | decision | whoever records it |
 | `docs/research/YYYYMMDD/{name}.md` | research | domain-researcher |
 | `docs/market/overview.md`, `competitors/{name}.md`, `reports/YYYYMMDD/{name}.md` | market | market-hunter |
+| `docs/accessibility/baseline.md` | accessibility-baseline (WCAG 2.2 level, added criteria, platforms) | uxui-designer |
 | `docs/design/foundations.md`, `concepts/`, `features/`, `reviews/` | design | uxui-designer, design-reviewer |
 | `docs/architecture/YYYYMMDD/{name}.md` | tech-design | architect |
 | `docs/security/baseline.md` | security-baseline (ASVS level, chapters in scope) | security-reviewer |
@@ -50,7 +51,7 @@ Every document under `docs/` has a fixed type, path and template. Indexes are ge
 `check_docs.py` enforces it. It needs only Python 3.
 
 - **Form:** type, location, name, date, status, required sections, line limit, unfilled template lines, broken links, stale research and market documents, up-to-date indexes.
-- **Stage gates:** a feature's status must be backed by documents. `approved` needs verdict "Go", an approved brief and a current market overview. `building` needs an approved, feasible tech design and, unless `ui: no`, an approved design brief, foundations and design review. `shipped` needs an approved code review and a passed QA report. A feature with `security: required` also needs the approved security baseline and a filled security section in the tech design to be built, and an approved security review to ship. A feature with `privacy: required` needs the approved privacy baseline and a filled privacy section to be built, and an approved privacy review to ship. A feature with `performance: required` needs the approved performance budget and a filled performance section, and measurements in its QA report.
+- **Stage gates:** a feature's status must be backed by documents. `approved` needs verdict "Go", an approved brief and a current market overview. `building` needs an approved, feasible tech design and, unless `ui: no`, an approved design brief, foundations, accessibility baseline and design review; to ship, its design review must hold WCAG 2.2 criterion rows. `shipped` needs an approved code review and a passed QA report. A feature with `security: required` also needs the approved security baseline and a filled security section in the tech design to be built, and an approved security review to ship. A feature with `privacy: required` needs the approved privacy baseline and a filled privacy section to be built, and an approved privacy review to ship. A feature with `performance: required` needs the approved performance budget and a filled performance section, and measurements in its QA report.
 - **Warnings:** sentences over 25 words.
 
 ```bash
@@ -97,6 +98,7 @@ plugins/wolfpack/
     market-research/     hunt procedure, evidence rules
     design-process/      concepts -> foundations -> feature design, design checklist
     security-verification/  OWASP ASVS 5.0 as the criteria list (asvs/, 345 requirements in 17 chapter tables), baseline, review, audit
+    accessibility-conformance/  WCAG 2.2 as the criteria list (86 criteria: number, name, level, link), level decided by the team
     git-conventions/     Conventional Branch 1.1.0 and Conventional Commits 1.0.0; scripts in docs-system: check_git.py
     privacy-compliance/  markets -> laws (researched) -> data inventory; core checklist on the GDPR principles; review, audit
 PROJECT_INSTRUCTIONS.md  paste into each Project's instructions
@@ -143,3 +145,5 @@ Loaded from the plugin, names are namespaced: `wolfpack:architect`, `/wolfpack:f
 ## Third-party content
 
 `plugins/wolfpack/skills/security-verification/asvs/` holds the requirement text of the OWASP Application Security Verification Standard 5.0.0 (https://github.com/OWASP/ASVS), unchanged, split by chapter. It is licensed CC BY-SA 4.0; that licence applies to those files. `scripts/build_asvs.py` rebuilds them from the official CSV.
+
+`plugins/wolfpack/skills/accessibility-conformance/wcag-2.2-criteria.md` lists the number, name and level of each WCAG 2.2 success criterion, with a link to its text (https://www.w3.org/TR/WCAG22/). Copyright World Wide Web Consortium; the criterion text itself is not copied.

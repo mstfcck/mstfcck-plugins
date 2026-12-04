@@ -34,6 +34,7 @@ max_lines: 150
 ## Legal and compliance
 
 ## Accessibility target
+<Who must be able to use it, and with what. The level is in docs/accessibility/baseline.md.>
 
 ## Data, backend and offline
 

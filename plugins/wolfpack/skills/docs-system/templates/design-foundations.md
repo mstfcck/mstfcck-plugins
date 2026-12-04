@@ -26,6 +26,7 @@ max_lines: 150
 <The navigation model, per platform and input method.>
 
 ## Accessibility target
+<The level and added criteria, from docs/accessibility/baseline.md. What they mean for the tokens: minimum contrast, minimum target size, focus indicator, text scaling.>
 
 ## Source of truth
 <Where the design system lives in Claude Design, and how it reaches the code.>

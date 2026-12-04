@@ -19,6 +19,7 @@ description: The rules for every file under docs/ - the fixed folder layout, the
 | market-overview | `docs/market/overview.md` | market-hunter |
 | competitor | `docs/market/competitors/{name}.md` | market-hunter |
 | market-report | `docs/market/reports/YYYYMMDD/{name}.md` | market-hunter |
+| accessibility-baseline | `docs/accessibility/baseline.md` | uxui-designer |
 | design-foundations | `docs/design/foundations.md` | uxui-designer |
 | design-concept | `docs/design/concepts/YYYYMMDD/{name}.md` | uxui-designer |
 | design-brief | `docs/design/features/YYYYMMDD/{name}.md` | uxui-designer |
@@ -72,11 +73,11 @@ Stage-gate errors (a feature's `status` must be backed by documents):
 | Feature status | Needs |
 |---|---|
 | `approved` and later | `Verdict: Go` in its Evaluation; an `approved` brief; a `current` market overview |
-| `building` and later | an `approved` tech design with a feasible verdict; and, unless `ui: no`: an `approved` design brief, `approved` design foundations, and the latest design review `approved` |
+| `building` and later | an `approved` tech design with a feasible verdict; and, unless `ui: no`: an `approved` design brief, `approved` design foundations, an `approved` accessibility baseline, and the latest design review `approved` |
 | `building` and later, with `security: required` | an `approved` security baseline; the tech design's "Security" section filled |
 | `building` and later, with `privacy: required` | an `approved` privacy baseline; the tech design's "Privacy" section filled |
 | `building` and later, with `performance: required` | an `approved` performance budget; the tech design's "Performance" section filled |
-| `shipped` | the latest code review `approved` and the latest QA report `passed`; with `security: required`, the latest security review `approved`; with `privacy: required`, the latest privacy review `approved`; with `performance: required`, measurement rows in the QA report's "Performance" section |
+| `shipped` | the latest code review `approved` and the latest QA report `passed`; unless `ui: no`, criterion rows in the design review's "Accessibility (WCAG 2.2)" section; with `security: required`, the latest security review `approved`; with `privacy: required`, the latest privacy review `approved`; with `performance: required`, measurement rows in the QA report's "Performance" section |
 
 - A "No-go" that the Brain overrides: write `Verdict: No-go, overridden by the Brain` and link the decision document.
 - Warnings do not fail the check: sentences over 25 words (shorten them); an estimate in people or time; an approved privacy baseline not updated for more than 183 days (re-check the laws).

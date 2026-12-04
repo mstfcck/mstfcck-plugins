@@ -14,7 +14,7 @@ Before writing code, check the gates in the documents: the feature has verdict "
 Do:
 1. Read the feature document, the technical design, the design brief and the code your task touches.
 2. Implement only your task, with the smallest complete change: update callers, tests and fixtures it affects. Reuse existing helpers and patterns.
-3. UI work: build from the approved design and the tokens in `docs/design/foundations.md`. No hard-coded user-facing strings, no fixed heights around text, locale-aware case and formatting, accessible names and roles on every control.
+3. UI work: build from the approved design and the tokens in `docs/design/foundations.md`. No hard-coded user-facing strings, no fixed heights around text, locale-aware case and formatting, accessible names and roles on every control, focus order, and the contrast, target size and text scaling of `docs/accessibility/baseline.md`.
 4. Security, privacy and performance: build what the technical design's "Security", "Privacy" and "Performance" sections say. Never put a secret in code, a log or a test fixture. Never trust input from outside the trust boundary. Collect and send only the personal data the design names; none in logs, analytics events or URLs; no real person's data in tests.
 5. Add or update tests for new logic. Run tests, linter and type checker; fix what you broke.
 6. A deliberate shortcut gets a code comment: `shortcut: <the limit>, <when to upgrade>`. The board lists these under Debt, so "later" does not become "never".
