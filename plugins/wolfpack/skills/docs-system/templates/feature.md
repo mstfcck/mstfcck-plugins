@@ -18,6 +18,7 @@ Verdict: <Go | Go with changes | Needs research | No-go>
 - Strengths:
 - Weaknesses and risks:
 - Cheaper alternative:
+- Size: <XS | S | M | L | XL>, because <what drives it>
 - Market evidence: <links to docs/market/>
 - Brief impact: <none | sections that change>
 

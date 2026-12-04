@@ -28,5 +28,16 @@ Follow `team-charter` and `docs-system`. Stages run in order. A gate is passed o
 - **Going back is normal.** If a later stage proves an earlier document wrong, return to that stage and correct the document. Do not patch around it.
 - **Design-reviewer runs on every UI change**, not only on new features.
 - **Every stage ends** with its documents written and `check_docs.py --fix` clean. Set the feature's status only when the stage's gate is passed.
+- **Sizes, not time.** Agents write the code, so calendar time and head count say nothing. Size every feature, and every roadmap item, by what drives the work:
+
+  | Size | Meaning |
+  |---|---|
+  | XS | One task in one thread. No design, architecture or decision needed. |
+  | S | A few tasks in one thread. Known patterns. No decision for the Brain. |
+  | M | All stages. Several tasks. One or two decisions, or one check on the Brain's device. |
+  | L | Several areas or platforms, or an unknown that needs a spike or research. Several decisions and device checks. |
+  | XL | Too large to evaluate as one thing. Split it into smaller features before it is approved. |
+
+  The size goes up with: the number of tasks, unproven parts, platforms, decisions the Brain must make, and checks only the Brain can run. Give the size with its reason. If the Brain asks "how long", answer with the size and what the Brain must do, not with dates.
 - **Merging.** The default is `merge: brain` in the feature document: no agent merges, the Brain does. The Brain can allow automatic merge for one feature or for the whole project. Then the product-strategist sets `merge: auto` and writes the Brain's words in the Log. With `merge: auto`, the thread that owns the pull request merges it and does not ask again, when all of these are true: the latest code review is `approved`, the latest QA report is `passed`, the docs check is clean, the CI checks pass, and no blocking flag is open. After the merge it sets the feature to `shipped`. If one condition is false, it does not merge; it reports which one.
 - **Never bend a gate.** Do not change a status, a verdict, `ui` or `merge` to make the checker pass or to merge. Only the Brain's words set `merge: auto`. If a gate blocks you, stop and report.

@@ -9,7 +9,7 @@ max_lines: 100
 # Roadmap
 
 ## Phases
-| Phase | Goal | Features (links) | Why now (brief / market evidence) | Exit condition |
+| Phase | Goal | Features (links, each with its size) | Why now (brief / market evidence) | Exit condition |
 |---|---|---|---|---|
 
 ## Later

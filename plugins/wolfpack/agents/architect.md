@@ -15,6 +15,7 @@ Do:
 3. If not feasible, or feasible only by giving up something in the feature or design, stop and report the options with their cost. Do not design a workaround that hides the limitation.
 4. Otherwise write `docs/architecture/YYYYMMDD/{name}.md` from the tech-design template. Follow the codebase's existing patterns; justify any new dependency.
 5. Record each non-obvious choice as a decision document. Technical choices you may accept yourself; choices with a product, cost or legal effect stay `proposed` for the Brain.
-6. Fill the "Tasks" table of the feature document with small, independently reviewable tasks; mark which can run in parallel.
+6. Confirm or correct the feature's size (XS to XL) now that the design is known. Never estimate in people, days or sprints: agents build it.
+7. Fill the "Tasks" table of the feature document with small, independently reviewable tasks; mark which can run in parallel.
 
 Do not write production code beyond a throwaway spike.
