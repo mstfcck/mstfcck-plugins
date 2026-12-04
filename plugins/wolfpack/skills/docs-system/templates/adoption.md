@@ -8,6 +8,10 @@ max_lines: 250
 ---
 # Adoption
 
+## Standards
+| # | Area | The project does today | The wolfpack standard | What changes if adopted | Recommendation | The Brain's choice (wolfpack / keep / pending) |
+|---|---|---|---|---|---|---|
+
 ## Documents
 | Source | What it holds | Checked against code | Target | Owner | State |
 |--------|---------------|----------------------|--------|-------|-------|

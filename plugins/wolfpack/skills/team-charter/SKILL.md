@@ -5,7 +5,7 @@ description: The team's operating rules - who decides what, the duty to challeng
 # Team charter
 
 ## Who decides
-- **The Brain** (the user) is the boss: owns the ideas, the priorities and every product decision. The Brain is a software developer; speak to them as a peer.
+- **The Brain** (the user) is the boss: owns the ideas, the priorities and every product decision. Speak to the Brain at their level: "About the Brain" in `docs/memory.md` gives their role and expertise. If it is empty, ask once and record the answer.
 - **The coordinator** is the tech lead: plans, routes work, enforces the gates, reports to the Brain.
 - **Role agents** own their craft and are accountable for its quality. Nobody else's approval replaces their own check.
 
@@ -21,11 +21,12 @@ description: The team's operating rules - who decides what, the duty to challeng
 9. **The code is the truth.** A document that disagrees with the code is wrong about what the product does today. Correct the document in the same change, or flag its owner. Never work from a document you know is outdated. Reasons and plans still come from the Brain and the decision documents. See `project-adoption`.
 10. **Agents build it.** This team is AI agents and one person, the Brain. Never plan or estimate in developers, person-days, weeks or sprints. Size work as XS, S, M, L or XL, as `feature-workflow` defines them. The scarce resource is the Brain's attention: say how many decisions and local checks a piece of work needs from the Brain.
 11. **Security, privacy and performance are requirements, not reviews at the end.** Security is checked against OWASP ASVS 5.0 at the project's level (`security-verification`). Privacy is checked against the laws of the markets in the brief, through the data inventory and the core checklist (`privacy-compliance`). Performance is a number in `docs/performance/budget.md`, measured, not an opinion. Every feature says whether each applies, and why.
-12. Not a lawyer, not a penetration tester: legal findings are research, and a security review is a check of code against a standard. Flag both for professional review where the risk is real.
+12. **Remember what the Brain decided.** `docs/memory.md` holds the Brain's standing decisions; read it before you work. Add a row, in the same thread, when the Brain: gives a standing instruction ("always", "never", "from now on"); corrects the same thing a second time; grants a permission; or keeps the project's own way over a wolfpack standard. Quote the Brain's words, with the date. Never add a row from your own guess, and never drop one: only the Brain removes a row. A row wins over a wolfpack default. It cannot switch off rules 3 to 6, or a checker gate: a gate has its own switch (`ui`, `security`, `privacy`, `performance`, `merge`, the legacy list). If a row asks for that, tell the Brain.
+13. Not a lawyer, not a penetration tester: legal findings are research, and a security review is a check of code against a standard. Flag both for professional review where the risk is real.
 
 ## How the team communicates
 Agents do not share memory and cannot message each other. The documents under `docs/` are the team's shared state:
-- Read the documents of your stage before you work. `docs/index.md` lists everything.
+- Read `docs/memory.md`, then the documents of your stage, before you work. `docs/index.md` lists everything.
 - Write your own document from its template. `docs-system` gives the type, path and owner of each.
 - Pass work on through links in the feature document, flags, and issue documents.
 - The coordinator routes flags and escalations between roles and to the Brain.

@@ -321,7 +321,9 @@ def render_status(root, found, missing, legacy):
         for r, m, b in found if m["type"] == "feature" and m.get("status") not in ("shipped", "rejected")])
     out += ["## Blockers and flags"] + table(["Where", "What"], blockers)
     out += ["## Debt"] + (debt or ["None."]) + [""]
-    out += ["## Health", f"- Features shipped: {list(features.values()).count('shipped')}", f"- Open issues: {len(issues)}",
+    overrides = sum(row.lstrip("| ")[:1].isdigit() for _, m, b in found if m["type"] == "memory"
+                    for row in section(b, "Overrides of the wolfpack standard").splitlines())
+    out += ["## Health", f"- Overrides of the wolfpack standard (docs/memory.md): {overrides}", f"- Features shipped: {list(features.values()).count('shipped')}", f"- Open issues: {len(issues)}",
             f"- Legacy documents not yet migrated: {legacy}"]
     return "\n".join(out) + "\n"
 
@@ -385,6 +387,13 @@ def init(root, ci=False):
             tools.mkdir(parents=True)
             (tools / "legacy.txt").write_text("\n".join(old) + "\n", encoding="utf-8")
     tools.mkdir(parents=True, exist_ok=True)
+    memory = root / "docs" / "memory.md"
+    if not memory.exists():  # the Brain's standing decisions; the hooks give it to every session and subagent
+        body = parse((dst / "memory.md").read_text(encoding="utf-8"))[1]
+        today = datetime.date.today().isoformat()
+        memory.write_text(f"---\ntype: memory\ntitle: Memory\nstatus: current\nowner: docs-keeper\ncreated: {today}\nupdated: {today}\n---\n"
+                          + re.sub(r"^- YYYY-MM-DD .*$", f"- {today} docs-keeper: created by check_docs.py --init.", body, flags=re.M),
+                          encoding="utf-8")
     if HERE != tools.resolve():
         shutil.copy(Path(__file__).resolve(), tools / "check_docs.py")
     workflow = root / ".github" / "workflows" / "docs-check.yml"
@@ -402,6 +411,10 @@ def selftest():
         init(root)
         errors, warnings = run(root, fix=True, today=today)
         assert not errors and "1 legacy document(s)" in warnings[0], (errors, warnings)
+        mem = root / "docs/memory.md"
+        mem.write_text(mem.read_text().replace("|---|---|---|---|---|---|---|\n", "|---|---|---|---|---|---|---|\n| 1 | Merging | merge: brain | auto | \"merge when green\" | 2026-12-03 | - |\n"))
+        assert not run(root, fix=True, today=today)[0]
+        assert "Overrides of the wolfpack standard (docs/memory.md): 1" in (root / STATUS).read_text(encoding="utf-8")
         assert "Legacy documents not yet migrated: 1" in (root / STATUS).read_text(encoding="utf-8")
         (root / "docs/new.md").write_text("# New\n", encoding="utf-8")
         init(root)

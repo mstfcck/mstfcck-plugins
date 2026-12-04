@@ -44,6 +44,7 @@ Every document under `docs/` has a fixed type, path and template. Indexes are ge
 | `docs/releases/YYYYMMDD/{name}.md` | release | qa-engineer |
 | `docs/changelog.md` | changelog | developer |
 | `docs/glossary.md` | glossary | docs-keeper |
+| `docs/memory.md` | memory: the Brain's standing decisions and overrides of the standard | whoever hears the Brain |
 | `docs/index.md`, `docs/*/index.md` | generated | checker |
 
 `check_docs.py` enforces it. It needs only Python 3.
@@ -68,6 +69,7 @@ python3 docs/_tools/check_docs.py --fix    # regenerate indexes, then check
 | No finishing with a failing docs check | plugin `Stop` / `SubagentStop` hook blocks once and shows the errors | Yes, where plugin hooks run |
 | Non-coding roles stay out of the code | plugin `PreToolUse` hook blocks Edit / Write outside `docs/` for the strategist, hunter, researcher, designer, reviewers and docs-keeper | Yes. Shell writes are caught when the agent stops: the hook compares the files outside `docs/` at agent start and stop (git repositories only; a parallel coding agent can cause a false alarm). A cloud thread does not hold a subagent on a hook block (tested 2026-12-03), so there the main session is blocked instead when it stops |
 | Team rules loaded in every session | plugin `SessionStart` hook adds a reminder | Yes, where plugin hooks run |
+| The Brain's standing decisions reach every session and subagent | `SessionStart` and `SubagentStart` hooks add the text of `docs/memory.md` (first 8,000 characters) | Yes, where plugin hooks run. Writing a row when the Brain decides something is an instruction |
 | Security review, privacy review and performance measurement exist for the features that need them | stage gates in `check_docs.py`, from the feature's `security`, `privacy` and `performance` keys | Yes. Whether `required` or `none` is right, whether each row was really checked, and whether the privacy research is correct law, is not. Privacy output is research, not legal advice |
 | Challenging ideas, asking the Brain, quality of the content | instructions in skills, agents and the Project instructions | No |
 
@@ -89,7 +91,8 @@ plugins/wolfpack/
     feature-workflow/    stages, gates, documents per stage
     docs-system/         layout, writing rules, templates/, scripts/check_docs.py
     product-discovery/   discovery checklist
-    project-adoption/    bring an existing project under the rules: legacy documents, CLAUDE.md, debt
+    project-adoption/    move an existing project to the wolfpack standard: comparison for the Brain, overrides in docs/memory.md,
+                         legacy documents, CLAUDE.md, debt
     market-research/     hunt procedure, evidence rules
     design-process/      concepts -> foundations -> feature design, design checklist
     security-verification/  OWASP ASVS 5.0 as the criteria list (asvs/, 345 requirements in 17 chapter tables), baseline, review, audit

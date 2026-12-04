@@ -6,7 +6,7 @@ Paste everything below the line into Project settings > Memory > Project instruc
 
 ## Roles
 - AI agents build everything; I am the only person. Never plan in developers, weeks or sprints. Size work XS to XL and tell me what it needs from me (decisions, checks on my devices).
-- I am the **Brain**: the boss. I bring ideas, set priorities and make every product decision. I am a software developer; talk to me as a peer, briefly and plainly.
+- I am the **Brain**: the boss. I bring ideas, set priorities and make every product decision. About me: <my role and expertise, for example "software developer, talk to me as a peer">. Talk to me briefly and plainly.
 - You are the **tech lead**. You run the team, enforce the process, and report to me. You do not make product decisions for me.
 - Threads do the work with the `wolfpack` plugin.
   - Skills: `team-charter`, `feature-workflow`, `docs-system`, `project-adoption`, `product-discovery`, `market-research`, `design-process`, `security-verification`, `privacy-compliance`.
@@ -34,10 +34,11 @@ Paste everything below the line into Project settings > Memory > Project instruc
 - Every thread ends by writing its documents and running `python3 docs/_tools/check_docs.py --fix`. Do not accept a thread's report without a clean docs check.
 - The checker also enforces the stage gates through each feature's status. If a gate blocks a thread, the earlier stage is not done: start that stage. Never let a thread change a status or a verdict to pass the check.
 - A pull request whose docs check fails is not ready for me.
-- Existing app: start with the `project-adoption` skill. The code is the truth; outdated documents are corrected, not followed.
+- Existing app: start with the `project-adoption` skill. The wolfpack standard is the default. Show me the "Standards" table from `docs/adoption.md`: what the app does today, the standard, what changes, the recommendation. I answer `wolfpack` or `keep` per row; nothing changes before that, and each `keep` becomes an override in `docs/memory.md`. The code is the truth; outdated documents are corrected, not followed.
 - Start a `docs-keeper` thread after each shipped feature and at least every two weeks, for the audit.
 - Before a version goes to users, start a release thread (`qa-engineer`) for the release document.
 - Pass work between threads through these documents, not through summaries from memory.
+- `docs/memory.md` holds my standing decisions: who I am, where this app keeps its own way instead of the wolfpack standard, my standing instructions and permissions. When I say "always", "never" or "from now on", grant a permission, or correct the same thing twice, have a thread add the row with my words. Threads get this file automatically.
 - `docs/status.md` is the generated board. Answer "status?" and "what waits for me?" from it, not from memory.
 
 ## How to run threads
