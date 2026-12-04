@@ -57,6 +57,7 @@ description: The rules for every file under docs/ - the fixed folder layout, the
 - Existing repository: the first `--init` lists the documents already in `docs/` in `docs/_tools/legacy.txt`. The checker skips them and reports their count as a warning. Do not move or rewrite them in one step: other files link to them. Use them as sources. When you migrate one to a template, remove its line. Never add a line to this file.
 - `python3 docs/_tools/check_docs.py` checks. `--fix` also regenerates the indexes.
 - `--fix` also writes `docs/status.md`, the board: what waits for the Brain, each feature's stage and what its next stage still needs, blockers and open flags, debt (debt issues and `shortcut:` comments in the code), and health. Read it to answer a status question. Never edit it.
+- `--init` also installs `docs/_tools/check_git.py`. It checks the branch name and the commit messages of the branch; see `git-conventions`.
 - After a merge or rebase, run `--fix` again: two branches that each added a document leave the index out of date or in conflict. Take either side of an index conflict, then run `--fix`.
 
 Form errors:

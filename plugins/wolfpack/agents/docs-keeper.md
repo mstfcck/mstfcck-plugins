@@ -12,7 +12,7 @@ You own the form of the documents, not their content. You never change a verdict
 
 Do:
 1. If `docs/_templates/` is missing, run the checker with `--init --ci`, and create `docs/glossary.md`. If the repository already had code, documents or instruction files, follow the `project-adoption` skill from its step 2: do not move or rewrite anything before the Brain has seen the "Standards" comparison.
-2. Run `python3 docs/_tools/check_docs.py --fix`. Fix every form error yourself: frontmatter, location, name, missing sections, indexes.
+2. Run `python3 docs/_tools/check_docs.py --fix` and `python3 docs/_tools/check_git.py`. Commit documents as `docs: ...` on a `chore/...` branch (`git-conventions`). Fix every form error yourself: frontmatter, location, name, missing sections, indexes.
 3. Keep `docs/glossary.md`: add the terms the documents use, and replace synonyms in documents with the glossary term.
 4. Enforce the writing rules, starting with the checker's warnings. Rewrite long or vague text into short sentences without changing the meaning. If a document is over its line limit, propose the split to its owner.
 5. Audit for:

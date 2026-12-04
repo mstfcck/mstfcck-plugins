@@ -21,7 +21,8 @@ REMINDER = """wolfpack is active in this repository.
 - Every piece of work leaves its document from its template under docs/.
 - Before you finish: python3 docs/_tools/check_docs.py --fix must report no errors.
 - docs/status.md is the board: what waits for the Brain, where each feature is, what blocks.
-- docs/memory.md holds the Brain's standing decisions. A row there wins over a wolfpack default."""
+- docs/memory.md holds the Brain's standing decisions. A row there wins over a wolfpack default.
+- Branches follow Conventional Branch (feature/..., fix/..., chore/...), commits follow Conventional Commits (feat: ..., fix: ...)."""
 
 
 def memory(root):
@@ -130,6 +131,14 @@ def act(mode, data, root, role, path, target, snap):
             print("wolfpack: the docs check fails. Fix these before you finish, or tell the Brain why you cannot:\n"
                   + "\n".join(errors[:20]), file=sys.stderr)
             return 2
+        git_check = root / "docs" / "_tools" / "check_git.py"
+        if git_check.is_file():
+            result = subprocess.run([sys.executable, str(git_check), str(root)], capture_output=True, text=True, timeout=30)
+            errors = [l for l in result.stdout.splitlines() if l.startswith("ERROR")]
+            if result.returncode == 1 and errors:
+                print("wolfpack: the branch name or a commit message breaks the git conventions (see the `git-conventions` skill). "
+                      "Fix what is not pushed yet; for pushed history, tell the Brain:\n" + "\n".join(errors[:20]), file=sys.stderr)
+                return 2
     return 0
 
 

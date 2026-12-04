@@ -26,17 +26,19 @@ Follow `team-charter` and `docs-system`. The goal: an existing project follows t
 | Performance | A budget in numbers, measured |
 | Reviews | Numbered findings, each with a concrete case; documents must match the code |
 | Debt | `debt` issues and `shortcut:` comments, listed on the board |
+| Branches | Conventional Branch 1.1.0: `<type>/<description>` (`git-conventions`) |
+| Commits | Conventional Commits 1.0.0: `<type>[(scope)]: <description>`; pull request titles too (`git-conventions`) |
 | Instruction files | `CLAUDE.md` and similar files hold project facts and project rules only; the plugin carries the team process |
 | Writing | Short sentences, exact values, a line limit per document |
 
-Where the standard says nothing (language, framework, naming, branch and commit style, test tools, CI set-up, deploy), the project's own rule simply stays. It needs no row.
+Where the standard says nothing (language, framework, naming, test tools, CI set-up, deploy), the project's own rule simply stays. It needs no row.
 
 ## Procedure
-1. **Install** (docs-keeper). Run `check_docs.py --init --ci`. The documents already in `docs/` go into `docs/_tools/legacy.txt` and are exempt from the form checks. `docs/memory.md` is created. Do not move anything now.
+1. **Install** (docs-keeper). Run `check_docs.py --init --ci`. The git check judges only new branches and the commits on them, so the existing history stays as it is. The documents already in `docs/` go into `docs/_tools/legacy.txt` and are exempt from the form checks. `docs/memory.md` is created. Do not move anything now.
 2. **Inventory** (docs-keeper). Create `docs/adoption.md` from the `adoption` template. List every legacy document, every rule in `CLAUDE.md` and other instruction files, and every place where documents live outside `docs/`. Give each row a target and an owner role. Do not judge the content yet.
 3. **Compare with the standard and tell the Brain** (docs-keeper, with the role that owns each area). Fill the "Standards" table: one row per area above where the project does something else, or nothing. For each row give what the project does today (with the file that says so), the standard, what changes if the project adopts it (files that move, rules that go, work it adds), and a recommendation. Recommend the standard. Recommend "keep" only when the project's way is stricter than the standard, or the standard cannot work in this project; say why. Then report the table to the Brain and stop.
    - The Brain answers `wolfpack`: the row is migrated in the steps below.
-   - The Brain answers `keep`: add a row to "Overrides of the wolfpack standard" in `docs/memory.md` with the Brain's words and the date. The project's rule stays where it is. Every agent then follows it.
+   - The Brain answers `keep`: for branches or commits, also switch that check off as `git-conventions` says. Add a row to "Overrides of the wolfpack standard" in `docs/memory.md` with the Brain's words and the date. The project's rule stays where it is. Every agent then follows it.
    - No answer: the row is `pending`. Change nothing for it, and ask again in every report. The adoption is not `done` while a row is pending.
 4. **Foundation from the code** (product-strategist, architect, market-hunter, domain-researcher). Write the brief, the roadmap, the market overview and the glossary. Read the code first, then the legacy documents as sources. Where they disagree, the code wins: record the conflict in the "Conflicts" table.
 5. **Migrate one document at a time.** The owner role of the target type does it:

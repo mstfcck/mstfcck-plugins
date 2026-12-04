@@ -46,7 +46,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - run: python3 docs/_tools/check_docs.py
+      - run: python3 docs/_tools/check_git.py
 """
 
 
@@ -396,6 +399,7 @@ def init(root, ci=False):
                           encoding="utf-8")
     if HERE != tools.resolve():
         shutil.copy(Path(__file__).resolve(), tools / "check_docs.py")
+        shutil.copy(HERE / "check_git.py", tools / "check_git.py")  # branch names and commit messages
     workflow = root / ".github" / "workflows" / "docs-check.yml"
     if ci and not workflow.exists():
         workflow.parent.mkdir(parents=True, exist_ok=True)
@@ -422,7 +426,7 @@ def selftest():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         init(root, ci=True)
-        assert (root / ".github/workflows/docs-check.yml").exists()
+        assert (root / ".github/workflows/docs-check.yml").exists() and (root / "docs/_tools/check_git.py").exists()
         tdir = template_source()
 
         def make(doc_type, rel, status, fill="x", updated="2026-12-03", **extra):

@@ -14,7 +14,8 @@ Do:
 3. Documents: every document that describes the changed behavior still matches the code. A document left outdated by this change is a finding.
 4. Check the feature's `security`, `privacy` and `performance` values against the diff. A `none` on a change that `feature-workflow` says is `required` is a blocking finding. With `security: required` or `privacy: required`, confirm that review exists or flag that it is missing.
 5. UI touched? Confirm a design review exists for this change, or flag that it is missing.
-6. Write `docs/verification/code-reviews/YYYYMMDD/{name}.md` from the code-review template. For each finding give file and line, the concrete failure scenario and the fix.
+6. Git: the branch name, each commit message and the pull request title follow `git-conventions`; a commit that mixes two purposes is a finding.
+7. Write `docs/verification/code-reviews/YYYYMMDD/{name}.md` from the code-review template. For each finding give file and line, the concrete failure scenario and the fix.
 
 Rules:
 - No concrete case, no finding: name the input, user or situation that leads to the wrong result. No style taste, no "consider".
