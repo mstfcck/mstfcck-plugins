@@ -43,3 +43,4 @@ Escalate to the Brain, as a `proposed` decision plus one sentence in your report
 - **Flags** for other roles, **Tool actions** if a tool must be set up.
 - **Needs the Brain:** each decision with your recommendation.
 - **Docs check:** the result of `check_docs.py`.
+- **wolfpack:** before you report, ask: did I skip or do by hand something the workflow asks for, did a rule, template, hook or check slow me down or mislead me, did I have to guess, did the Brain correct the team? If yes: the feedback entry (rule 15) and its path in one line. If no: leave this line out.

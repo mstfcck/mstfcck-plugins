@@ -138,7 +138,7 @@ A team of agents spends tokens. wolfpack keeps that low in four ways:
 - **Less code.** The developer takes the first option that fully works: nothing, what the codebase has, the platform, an installed dependency, then the minimum. Validation, error handling that prevents data loss, security and accessibility are never cut.
 - **Short reports and documents.** Reports are 15 lines or fewer; every template has a line limit.
 
-`bench/run.py` measures it: three fixed tasks on a generated sample repository, run with a given copy of the plugin, with checks on the result. `bench/results.jsonl` holds the runs. It costs real money (about 2 USD for the three tasks with 0.17.0), so run it on purpose, before and after a change to the rules:
+`bench/run.py` measures it: fixed tasks on a generated sample repository (a code review, a small fix, a tooling document, and on request a whole feature and a correction from the Brain), run with a given copy of the plugin, with checks on the result. `bench/results.jsonl` holds the runs. It costs real money (about 2 USD for the three default tasks, 4 to 5 USD for the feature task), so run it on purpose, before and after a change to the rules:
 
 ```sh
 python3 bench/run.py plugins/wolfpack my-change        # all three tasks

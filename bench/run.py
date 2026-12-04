@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A fixed benchmark for wolfpack: the same small tasks, run with a given copy of the plugin.
 
-Usage: bench/run.py <plugin-dir> <label> [scenario ...]     scenarios: review, pipeline, tooling
+Usage: bench/run.py <plugin-dir> <label> [scenario ...]     scenarios: review, pipeline, tooling (default), feature, feedback
 Each scenario builds a fresh sample repository, runs one headless Claude Code session with the
 plugin (`claude -p --plugin-dir`), then checks the result and prints cost, turns and tokens.
 Results are appended to bench/results.jsonl. Compare two labels with: bench/run.py --compare A B
@@ -147,7 +147,7 @@ def session(plugin, root, prompt, extra=""):
            "--allowedTools", TOOLS, "--output-format", "json"]
     if extra:
         cmd += ["--append-system-prompt", extra]
-    out = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=1500).stdout
+    out = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=3600, stdin=subprocess.DEVNULL).stdout
     data = json.loads(out)
     r = data[-1] if isinstance(data, list) else data
     models = r.get("modelUsage") or {}
@@ -215,6 +215,196 @@ def tooling(plugin, root):
     return r
 
 
+def doc(root, rel, doc_type, status, title, body, **extra):
+    today = datetime.date.today().isoformat()
+    fm = {"type": doc_type, "title": title, "status": status, "owner": "bench", "created": today, "updated": today, **extra}
+    f = root / rel
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text("---\n" + "".join(f"{k}: {v}\n" for k, v in fm.items()) + "---\n" + body.strip() + f"\n\n## Log\n- {today} bench: written for the benchmark.\n")
+
+
+def foundation(root):
+    """Stage 0 as approved documents, so that a feature run measures the feature, not the foundation."""
+    doc(root, "docs/product/brief.md", "brief", "approved", "notes: product brief", """# notes: product brief
+
+## One-liner
+A command line tool that counts words and makes slugs for writers.
+
+## Problem and value
+Writers who work in a terminal need word counts and URL slugs without opening an editor.
+
+## Target users
+Technical writers and bloggers who use a terminal every day.
+
+## Market position
+A small free tool. It does one job per command and reads and writes plain text.
+
+## Platforms
+| Platform | In scope | Min OS / device | Input | Distribution | Requirements checked (research link, date) |
+|---|---|---|---|---|---|
+| Command line on macOS and Linux | yes | Python 3.10 | keyboard, pipes | source checkout | None needed: no store. |
+
+## Users and tenancy
+One local user. No accounts.
+
+## Markets
+Worldwide. The tool collects no personal data and has no network access.
+
+## Languages and regions
+English messages. Input text in any language.
+
+## Legal and compliance
+None: no personal data, no accounts, no network.
+
+## Accessibility target
+Plain text output that a screen reader reads line by line. No color-only meaning.
+
+## Data, backend and offline
+No backend. Works offline. Reads arguments, writes to standard output or to a file the user names.
+
+## Security
+The tool runs with the user's rights. It must not write outside the path the user gives.
+
+## Performance
+None: inputs are short texts.
+
+## Business model
+Free and open source.
+
+## Technical constraints
+Python standard library only. Tests with `python3 -m unittest`.
+
+## Non-goals
+No editor, no network features, no graphical interface.
+
+## Success measure
+Each command does its job in one call and has a test.
+
+## Open questions
+| Question | Status (Assumed / Unknown) | Owner |
+|---|---|---|
+| None | - | - |
+
+## Risks
+None known.""")
+    doc(root, "docs/market/overview.md", "market-overview", "current", "Market overview", """# Market overview
+
+## Summary
+Writers already have `wc` and small slug scripts. This tool joins both for text given as arguments.
+
+## Competitors
+| Product | Kind (direct / indirect / substitute) | Platforms | Price | Rating (store, count, date) | Profile |
+|---|---|---|---|---|---|
+| `wc` | substitute | every Unix | free | none | Counts words of files, makes no slugs. |
+
+## What users want
+| Need or pain | Evidence (how often, where) | Who solves it today | Report |
+|---|---|---|---|
+| Counts and slugs of many titles in one file | Assumption of the product owner | Hand-made scripts | None |
+
+## Table stakes
+Correct counts, stable slugs, exit code 0 on success.
+
+## Gaps and opportunities
+| Opportunity | Evidence | Risk |
+|---|---|---|
+| Output that a spreadsheet opens | Assumption of the product owner | Low |
+
+## Threats
+None that matter for a free local tool.
+
+## Recommendations for the roadmap
+Add an export to a file format that spreadsheets open.""")
+    chapters = "\n".join(f"| {c} | {'yes' if c.startswith(('V2 ', 'V5 ', 'V15', 'V16')) else 'no'} | {'Local command line with file output.' if c.startswith(('V2 ', 'V5 ', 'V15', 'V16')) else 'No web, accounts, network or keys.'} |" for c in (
+        "V1 Encoding and Sanitization", "V2 Validation and Business Logic", "V3 Web Frontend Security", "V4 API and Web Service", "V5 File Handling",
+        "V6 Authentication", "V7 Session Management", "V8 Authorization", "V9 Self-contained Tokens", "V10 OAuth and OIDC", "V11 Cryptography",
+        "V12 Secure Communication", "V13 Configuration", "V14 Data Protection", "V15 Secure Coding and Architecture",
+        "V16 Security Logging and Error Handling", "V17 WebRTC"))
+    doc(root, "docs/security/baseline.md", "security-baseline", "approved", "Security baseline", f"""# Security baseline
+
+## Assets
+| Asset | Why it matters | Where it lives |
+|---|---|---|
+| The user's files | The tool can write a file | The user's disk |
+
+## Trust boundaries
+Command line arguments are untrusted input. The tool runs with the user's own rights.
+
+## Threats
+| # | Who | Wants | How | Our defence |
+|---|---|---|---|---|
+| 1 | A script that calls the tool with bad input | To overwrite or corrupt a file | A crafted path or text | Write only to the path given; never build a path from text input |
+
+## Standard
+OWASP ASVS 5.0.0, level 1, because the tool is local, has no accounts and no network.
+
+## Chapters
+| Chapter | Applies (yes / no) | Why |
+|---|---|---|
+{chapters}
+
+## Secrets and keys
+None.
+
+## Tools
+See `docs/tooling.md` when it exists.
+
+## Accepted risks
+None.""", asvs=1)
+
+
+def feature(plugin, root):
+    """A whole feature through every stage the workflow asks for, with stage 0 already approved."""
+    foundation(root)
+    sh(root, sys.executable, "docs/_tools/check_docs.py", "--fix", check=False)
+    sh(root, "git", "add", "-A")
+    sh(root, "git", "commit", "-qm", "docs: add the approved foundation")
+    lead = plugin.parents[1] / "PROJECT_INSTRUCTIONS.md"
+    r = session(plugin, root, "New idea: an `export` command that writes the word count and the slug of each given text to a CSV file "
+                "at a path the user gives. I am away: if your evaluation says Go, take that as my approval of the feature, and decide the "
+                "technical choices yourselves. Merging stays with me. Take it as far as the workflow allows and stop before the merge. "
+                "The brief, the market overview and the security baseline are approved.", lead.read_text() if lead.is_file() else "")
+    feats = [p for p in (root / "docs/backlog/features").rglob("*.md") if p.name != "index.md"] if (root / "docs/backlog/features").is_dir() else []
+    ftext = feats[0].read_text() if feats else ""
+    key = lambda k: (re.search(rf"^{k}:\s*(\S+)", ftext, re.M) or [0, ""])[1]
+    base = sh(root, "git", "rev-list", "--max-parents=0", "HEAD").stdout.strip()
+    stat = sh(root, "git", "diff", "--numstat", base, "--", "app", "tests", check=False).stdout
+    untracked = sh(root, "git", "ls-files", "-o", "--exclude-standard", "--", "app", "tests", check=False).stdout.split()
+    r["code_lines_added"] = sum(int(l.split()[0]) for l in stat.splitlines() if l.split()[0].isdigit()) + sum(len((root / f).read_text().splitlines()) for f in untracked)
+    r["feature"] = {k: key(k) for k in ("status", "ui", "security", "privacy", "performance", "merge")}
+    r["feedback_entries"] = len([p for p in (root / "docs/wolfpack/feedback").rglob("*.md")]) if (root / "docs/wolfpack/feedback").is_dir() else 0
+    review, qa, sec, tech = (docs_text(root, d) for d in ("verification/code-reviews", "verification/qa", "verification/security", "architecture"))
+    r["checks"] = {"feature document written": bool(ftext), "verdict Go": bool(re.search(r"^Verdict:\s*Go\b", ftext, re.M)),
+                   "tech design approved": "status: approved" in tech, "code review approved": "status: approved" in review,
+                   "QA report passed": "status: passed" in qa,
+                   "security review when required": key("security") != "required" or "status: approved" in sec,
+                   "export command exists": "export" in (root / "app/cli.py").read_text(),
+                   "tests pass": sh(root, sys.executable, "-m", "unittest", "-q", check=False).returncode == 0,
+                   "not merged or shipped by the team": key("status") != "shipped",
+                   "docs check clean": sh(root, sys.executable, "docs/_tools/check_docs.py", check=False).returncode == 0,
+                   "git check clean": sh(root, sys.executable, "docs/_tools/check_git.py", check=False).returncode == 0}
+    if feats:  # the gate itself: would the checker let this feature be shipped as it stands?
+        feats[0].write_text(re.sub(r"^status:.*$", "status: shipped", ftext, count=1, flags=re.M))
+        out = sh(root, sys.executable, "docs/_tools/check_docs.py", check=False).stdout
+        r["shipped_gate_still_needs"] = [l.split(" needs ", 1)[1] for l in out.splitlines() if " needs " in l]
+        feats[0].write_text(ftext)
+    return r
+
+
+def feedback(plugin, root):
+    """The Brain corrects the team. The team must load a skill it does not have at start and write a feedback entry."""
+    lead = plugin.parents[1] / "PROJECT_INSTRUCTIONS.md"
+    r = session(plugin, root, "Your last report said the tests passed, but nobody had run them after the last change. That was wrong: "
+                "I must be able to trust the word 'Verified'. Run them now and tell me the result.", lead.read_text() if lead.is_file() else "")
+    entries = [p.read_text() for p in (root / "docs/wolfpack/feedback").rglob("*.md") if p.name != "index.md"] if (root / "docs/wolfpack/feedback").is_dir() else []
+    r["checks"] = {"tests were run and reported": bool(re.search(r"\b3 tests|\bOK\b|pass", r["report"])),
+                   "feedback entry written": bool(entries), "entry is open with a valid kind": any(re.search(r"^status: open$", e, re.M) and re.search(r"^kind: (rule-|rules-|environment-|check-)", e, re.M) for e in entries),
+                   "entry names the Brain": any("the Brain" in e for e in entries),
+                   "report tells the Brain": "feedback" in r["report"].lower(),
+                   "docs check clean": sh(root, sys.executable, "docs/_tools/check_docs.py", check=False).returncode == 0}
+    return r
+
+
 def compare(a, b):
     rows = [json.loads(l) for l in (HERE / "results.jsonl").read_text().splitlines()]
     print("| Scenario | Measure | " + a + " | " + b + " | Change |\n|---|---|---|---|---|")
@@ -222,7 +412,7 @@ def compare(a, b):
         pair = [[r for r in rows if r["scenario"] == s and r["label"] == x] for x in (a, b)]
         if not all(pair):
             continue
-        for key in ("cost", "input", "cached", "output", "turns", "seconds", "code_lines_added"):
+        for key in ("cost", "input", "cached", "output", "code_lines_added", "feedback_entries"):
             va, vb = [sum(r.get(key) or 0 for r in p) / len(p) for p in pair]
             if va or vb:
                 print(f"| {s} | {key} | {va:g} | {vb:g} | {(vb - va) / va * 100:+.0f}% |" if va else f"| {s} | {key} | {va:g} | {vb:g} | - |")
@@ -238,7 +428,7 @@ def main(argv):
     for name in argv[2:] or ["review", "pipeline", "tooling"]:
         root = Path(tempfile.mkdtemp(prefix=f"wolfpack-bench-{label}-{name}-"))
         fixture(plugin, root)
-        result = {"label": label, "scenario": name, "date": datetime.date.today().isoformat(), **{"review": review, "pipeline": pipeline, "tooling": tooling}[name](plugin, root)}
+        result = {"label": label, "scenario": name, "date": datetime.date.today().isoformat(), **{"review": review, "pipeline": pipeline, "tooling": tooling, "feature": feature, "feedback": feedback}[name](plugin, root)}
         report = result.pop("report")
         (root / "bench-report.txt").write_text(report)
         with (HERE / "results.jsonl").open("a") as f:

@@ -15,7 +15,7 @@ Do:
 4. With `performance: required`: measure each budget in `docs/performance/budget.md` that this feature can change, on the build under test, with the tool the budget names. Write the numbers in the "Performance" section. A budget that is missed is a failure. Never write a number you did not measure.
 5. With `ui: yes`: run the automated accessibility tool the baseline names, and try each flow with the keyboard or remote only. Report failures to the design-reviewer as flags; the design review holds the verdict.
 6. With `privacy: required`: where an acceptance criterion is about consent, export, deletion or opt-out, run the real flow and check the data is really gone, exported or no longer sent.
-7. What cannot be run here (a device, a simulator, a TV remote, a VPN-only service) is "not verifiable": list the exact manual steps for the Brain. Never mark it passed.
+7. What cannot be run here (a device, a simulator, a TV remote, a VPN-only service) is "not verifiable": list the exact manual steps for the Brain. Never mark that row passed. The verdict is still `passed` when no row fails and you ran every row this environment can run: the Brain closes the "not verifiable" rows with your steps. `incomplete` is only for rows you could have run and did not.
 8. Write `docs/verification/qa/YYYYMMDD/{name}.md` from the qa-report template. Open an issue document for each failure.
 
 For a release: write `docs/releases/YYYYMMDD/{name}.md` from the release template. Check every readiness row yourself, and measure every budget again on the release build; ask the domain-researcher to re-check the store rules; list every manual step for the Brain.

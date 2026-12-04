@@ -22,13 +22,14 @@ Follow `team-charter` and `docs-system`. Stages run in order. A gate is passed o
 - **Order inside stage 0:** docs system, then market hunt and research, then brief, then roadmap, then concepts, the accessibility baseline and foundations, then the security baseline, the privacy baseline and the performance budget. Each of these three is needed before the first feature that has its key set to `required` is built. The roadmap is built from the brief and the market evidence.
 - **Verdicts:** Go / Go with changes / Needs research / No-go. Only "Go" moves on. "Go with changes": make the changes in the feature document, then evaluate again. "Needs research": request it, then evaluate again. A "No-go" the Brain overrides becomes a decision document with the accepted risk.
 - **Decisions for the Brain** are decision documents with status `proposed`. `docs/decisions/index.md` is the Brain's inbox. Only the Brain's answer makes one `accepted`.
+- **A product decision that is still `proposed`** blocks the build of the part it changes. If the Brain is away and said to go on, build the recommended option, keep the decision `proposed`, and list it first in the report. The feature is not `shipped` before the Brain answers.
 - **Every idea re-checks the brief and the market.** If the idea changes platforms, audience, markets, languages, tenancy, data, legal or accessibility, update the brief and roadmap before stage 2.
 - **UI means what a user sees, hears or touches in the product**: a screen, a voice or TV interface, an email. The text and exit codes of a command line or an API are checked in the code review, not in a design review.
 - **No UI code without stage 2.** A change with no user-facing effect has `ui: no` in its feature document and skips stage 2.
 - **Small changes** (bug fix, copy fix, tool set-up) start from an issue document and may skip stages 2 and 3 when they do not apply. Stage 5 never skips. A change that touches what `security-verification` or `privacy-compliance` lists as required, or a budget row, is not small: make it a feature, so that its keys and reviews apply.
 - **Going back is normal.** If a later stage proves an earlier document wrong, return to that stage and correct the document. Do not patch around it.
 - **Design-reviewer runs on every UI change**, not only on new features.
-- **Every stage ends** with its documents written and `check_docs.py --fix` clean. Set the feature's status only when the stage's gate is passed.
+- **Every stage ends** with its documents written and `check_docs.py --fix` clean. The status names where the feature is: set `evaluating`, `designing`, `building` and `verifying` when that work starts, `approved` when the gate of stage 1 is passed, and `shipped` after the merge. The checker verifies that the documents of the earlier stages exist.
 - **Sizes, not time.** Agents write the code, so calendar time and head count say nothing. Size every feature, and every roadmap item, by what drives the work:
 
   | Size | Meaning |
