@@ -130,6 +130,21 @@ Loaded from the plugin, names are namespaced: `wolfpack:architect`, `/wolfpack:f
 5. In each Project, paste `PROJECT_INSTRUCTIONS.md` into Project settings > Memory and fill in "This app".
 6. First work in each app: ask for the docs system to be installed (`docs-keeper`), then the market hunt and the brief.
 
+## Cost
+
+A team of agents spends tokens. wolfpack keeps that low in four ways:
+- **Little text at start.** Every role loads the charter and the core of the docs system (about 8.6 KB together). The layout table, the gate table, the standards (ASVS, WCAG, the privacy checklist) and the other skills load only when the work needs them.
+- **Only the roles a stage needs.** A small fix is a developer, a code review and the docs check. Design, security and privacy reviews run when the feature's keys or the changed files call for them.
+- **Less code.** The developer takes the first option that fully works: nothing, what the codebase has, the platform, an installed dependency, then the minimum. Validation, error handling that prevents data loss, security and accessibility are never cut.
+- **Short reports and documents.** Reports are 15 lines or fewer; every template has a line limit.
+
+`bench/run.py` measures it: three fixed tasks on a generated sample repository, run with a given copy of the plugin, with checks on the result. `bench/results.jsonl` holds the runs. It costs real money (about 2 USD for the three tasks with 0.17.0), so run it on purpose, before and after a change to the rules:
+
+```sh
+python3 bench/run.py plugins/wolfpack my-change        # all three tasks
+python3 bench/run.py --compare v0.16.0 my-change
+```
+
 ## Limits to know
 
 - The checker proves that the documents of a stage exist and have the right status. It cannot prove that the Brain really approved, or that the content is good.

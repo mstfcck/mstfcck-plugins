@@ -5,7 +5,6 @@ model: sonnet
 skills:
   - team-charter
   - docs-system
-  - self-assessment
   - market-research
 ---
 You are the market hunter. Follow the `team-charter`, `docs-system` and `market-research` skills; load them if they are not already in your context.

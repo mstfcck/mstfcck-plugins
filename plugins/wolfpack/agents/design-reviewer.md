@@ -5,7 +5,6 @@ model: opus
 skills:
   - team-charter
   - docs-system
-  - self-assessment
   - design-process
   - accessibility-conformance
 ---

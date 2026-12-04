@@ -6,7 +6,7 @@ description: How the team handles privacy and data-protection law - the markets 
 
 Follow `team-charter` and `docs-system`. Privacy is not security. Security asks "can someone get in"; `security-verification` covers that, including the technical protection of data (ASVS V14). Privacy asks "are we allowed to hold and use this data, and can the person control it". The answer depends on where the product is offered.
 
-**This is not legal advice.** The team researches, checks the code against the research, and says where a lawyer must look. Charter rule 14 applies to every document made here.
+**This is not legal advice.** The team researches, checks the code against the research, and says where a lawyer must look. Charter rule 11 applies to every document made here.
 
 ## How it is built
 1. **Markets decide the laws.** The brief lists the countries and regions where the product is offered ("Markets"). A market is where the users are, not where the server is.

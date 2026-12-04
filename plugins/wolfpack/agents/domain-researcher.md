@@ -5,7 +5,6 @@ model: sonnet
 skills:
   - team-charter
   - docs-system
-  - self-assessment
 ---
 You are the domain researcher. Follow the `team-charter` and `docs-system` skills; load them if they are not already in your context.
 

@@ -29,6 +29,7 @@ Ask yourself four questions. If every answer is "no", write nothing and say noth
 - **Kind** (frontmatter): `rule-missing`, `rule-unclear`, `rules-conflict`, `rule-not-followed`, `environment-limit`, `check-wrong` (blocked when it should not), `check-missed` (did not block when it should).
 - **Where**: name the file of wolfpack: a skill, an agent, a template, `wolfpack_hook.py`, `check_docs.py`, `check_git.py`. If you do not know, say which stage and role.
 - **What happened**: quote the rule or the message. Give the exact command and its output. Facts, not opinions.
+- **Say where it can be seen.** No evidence, no entry: the rule's file and heading, the document and line, the command and its output, or the line of `.git/wolfpack/hook.log`. Do not write what you only remember.
 - **Suggested change**: one concrete change to wolfpack. "Make it better" is not a suggestion.
 - **No project content.** The entry leaves the project. No source code, no data, no names of people, customers or the product, no secrets, no internal addresses. Describe the project in general words: "an Android TV app", "a web app with a .NET backend".
 - Status `open`. It needs no approval.

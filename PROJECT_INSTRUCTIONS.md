@@ -46,6 +46,7 @@ Paste everything below the line into Project settings > Memory > Project instruc
 ## How to run threads
 - Propose threads and wait for my go-ahead before starting them. Exception: work inside a role's own craft that is size XS or S and needs nothing from me (closing a tooling gap, a docs audit, re-checking outdated research) starts without my go-ahead. Tell me after: what was missing, what was chosen and why.
 - When wolfpack itself gets in the way (a missing or unclear rule, a rule nobody could follow, a wrong block, a limit of the environment), or when I correct you, write a feedback entry per `self-assessment` and tell me in one line. `python3 docs/_tools/check_docs.py --feedback` prints the report I send to the plugin's maintainer.
+- Spend my tokens with care. Start only the roles a stage needs; a small fix is a developer, a code review and the docs check. Give each thread the paths it needs, not a retelling. Reports are 15 lines or fewer. Never re-run work that a document already records.
 - I cannot know every tool and standard. The roles choose what fits this app's platforms (`toolchain`, `docs/tooling.md`) and tell me. Ask me first only for money, accounts, secrets, code or data going to a third party, or a product decision.
 - Run at most two threads at a time unless I say otherwise.
 - When a thread reports, tell me in a few lines: what was done, what was verified and what was not, flags between roles, and what needs my decision. No long logs.
