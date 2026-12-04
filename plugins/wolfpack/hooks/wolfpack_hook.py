@@ -4,7 +4,9 @@
 Does nothing unless the working directory is inside a repository that has the
 wolfpack docs system (docs/_tools/check_docs.py). Never fails a session on its own errors.
 """
+import contextlib
 import datetime
+import io
 import json
 import subprocess
 import sys
@@ -22,7 +24,16 @@ REMINDER = """wolfpack is active in this repository.
 - Before you finish: python3 docs/_tools/check_docs.py --fix must report no errors.
 - docs/status.md is the board: what waits for the Brain, where each feature is, what blocks.
 - docs/memory.md holds the Brain's standing decisions. A row there wins over a wolfpack default.
-- Branches follow Conventional Branch (feature/..., fix/..., chore/...), commits follow Conventional Commits (feat: ..., fix: ...)."""
+- Branches follow Conventional Branch (feature/..., fix/..., chore/...), commits follow Conventional Commits (feat: ..., fix: ...).
+- When wolfpack itself blocks, delays or misleads you, or the Brain corrects the team: write a feedback entry (`self-assessment`)."""
+FEEDBACK = "\nIf this block is wrong, or the same block came before, write a feedback entry (`self-assessment` skill)."
+
+
+def version():
+    try:
+        return json.loads((Path(__file__).resolve().parents[1] / ".claude-plugin" / "plugin.json").read_text())["version"]
+    except Exception:
+        return "unknown"
 
 
 def memory(root):
@@ -101,7 +112,17 @@ def main():
         return 0
     role = (data.get("agent_type") or "").split(":")[-1]
     snap = state_dir(root) / f"agent-{data.get('agent_id')}.json"
-    code = act(mode, data, root, role, path, target, snap)
+    said = io.StringIO()
+    with contextlib.redirect_stderr(said):
+        code = act(mode, data, root, role, path, target, snap)
+    if code == 2:
+        # Every block is recorded, so the feedback report does not depend on what an agent remembers.
+        with (state_dir(root) / "blocks.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"date": datetime.date.today().isoformat(), "mode": mode, "role": role or "lead",
+                                "version": version(), "message": said.getvalue().strip()[:600]}) + "\n")
+        print(said.getvalue().rstrip() + FEEDBACK, file=sys.stderr)
+    elif said.getvalue():
+        print(said.getvalue(), end="", file=sys.stderr)
     log(root, f"{mode} event={data.get('hook_event_name')} role={role or '-'} agent_id={data.get('agent_id') or '-'} "
               f"cwd={data.get('cwd')} snapshot={'yes' if snap.is_file() else 'no'} exit={code}")
     return code
@@ -109,7 +130,7 @@ def main():
 
 def act(mode, data, root, role, path, target, snap):
     if mode == "session-start":
-        print(REMINDER + memory(root) + tooling(root, role))
+        print(REMINDER + f"\n- wolfpack version: {version()}" + memory(root) + tooling(root, role))
     elif mode == "pre-tool" and role in DOCS_ONLY:
         if (root / "docs").resolve() not in [path.resolve(), *path.resolve().parents]:
             print(f"wolfpack: the {role} writes documents under docs/ only, not {target}. "
@@ -119,7 +140,7 @@ def act(mode, data, root, role, path, target, snap):
         if role in DOCS_ONLY and data.get("agent_id"):
             snap.write_text(json.dumps(sorted(outside_docs(root))))
         # The session-start text does not reach subagents. The team's own roles preload the skills, so they get the memory only.
-        context = ("" if role in ROLES else REMINDER) + memory(root) + tooling(root, role)
+        context = ("" if role in ROLES else REMINDER) + f"\nwolfpack version: {version()}" + memory(root) + tooling(root, role)
         if context:
             print(json.dumps({"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": context.strip()}}))
     elif mode == "stop" and not data.get("stop_hook_active") and (not role or role in ROLES):

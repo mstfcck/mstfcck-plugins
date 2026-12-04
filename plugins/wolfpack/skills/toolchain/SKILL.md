@@ -51,10 +51,11 @@ Do not wait to be asked.
 ## Acting on a gap
 1. The owner role chooses the tool by the rules above and writes the row: the tool, why this one, what was rejected and why, the command, what it cannot check. Status `to set up`.
 2. Setting it up is a small code change: an issue document, a `chore/...` branch, a developer task of size XS or S. It needs no evaluation, design or approval from the Brain. It still gets a code review.
-3. Run it for real, and show that it can fail: break one thing on purpose, see the failure, undo it. If the environment cannot run it (no SDK, no network, a sandbox), the row stays `to set up` and the report gives the exact commands for the Brain or CI.
-4. If a new check fails on code that was already there, record the existing findings as a baseline so that it fails on new findings only, and record the existing ones as debt. Do not fix them in the set-up change.
-5. When the command runs and is in CI, set the row to `in use`.
-6. Tell the Brain in the report: what was missing, what you chose and why, what it will not catch.
+3. Before the set-up starts, check that this thread can run the build tool, and a device or simulator if the tool needs one. If it cannot, say so first: the Brain may allow it, or the run goes to CI.
+4. Run it for real, and show that it can fail: break one thing on purpose, see the failure, undo it. If the environment cannot run it (no SDK, no network, a sandbox), the row stays `to set up` and the report gives the exact commands for the Brain or CI.
+5. If a new check fails on code that was already there, record the existing findings as a baseline so that it fails on new findings only, and record the existing ones as debt. Do not fix them in the set-up change.
+6. When the command runs and is in CI, set the row to `in use`.
+7. Tell the Brain in the report: what was missing, what you chose and why, what it will not catch.
 
 ## Ask the Brain first only when
 - the tool or service costs money, or needs an account, a licence key or a secret;

@@ -14,6 +14,7 @@ sections; its lines with <placeholders> must not survive in a document.
 The stage gates (GATES below) are the single source of truth for order of work.
 """
 import datetime
+import json
 import re
 import shutil
 import subprocess
@@ -182,7 +183,7 @@ def scan(root, templates, today):
         n = long_sentences(body)
         if n:
             warnings.append(f"{rel}: {n} sentence(s) over {MAX_WORDS} words")
-        hit = meta["type"] in SIZED_TYPES and HUMAN_ESTIMATE.search(no_code(body))
+        hit = meta["type"] in SIZED_TYPES and HUMAN_ESTIMATE.search(no_code(body).split("\n## Log", 1)[0])  # a log line is "date role: text"
         if hit:
             warnings.append(f"{rel}: '{hit.group(0)}' is an estimate in people or time. Agents build this: use a size, XS to XL.")
     if waiting:
@@ -344,6 +345,11 @@ def render_status(root, found, missing, legacy):
         for r, m, b in found if m["type"] == "feature" and m.get("status") not in ("shipped", "rejected")])
     out += ["## Blockers and flags"] + table(["Where", "What"], blockers)
     out += ["## Debt"] + (debt or ["None."]) + [""]
+    fb = [(r, m, b) for r, m, b in found if m["type"] == "feedback" and m.get("status") == "open"]
+    out += ["## wolfpack feedback"] + (table(["Entry", "Kind", "Severity", "Created"], [
+        [link(r, m), m.get("kind", ""), field(b, "Severity"), m.get("created", "")] for r, m, b in fb]) if fb else ["None.", ""])
+    if fb:
+        out[-1:] = ["Send these to the maintainer of wolfpack: `python3 docs/_tools/check_docs.py --feedback`.", ""]
     overrides = sum(row.lstrip("| ")[:1].isdigit() for _, m, b in found if m["type"] == "memory"
                     for row in section(b, "Overrides of the wolfpack standard").splitlines())
     out += ["## Health", f"- Overrides of the wolfpack standard (docs/memory.md): {overrides}", f"- Features shipped: {list(features.values()).count('shipped')}", f"- Open issues: {len(issues)}",
@@ -566,6 +572,16 @@ def selftest():
         check()
         tool("gap", "2000-01-01")
         check()
+        fb = make("feedback", "docs/wolfpack/feedback/20261203/hook-blocked.md", "open", kind="check-wrong")
+        check()
+        assert "## wolfpack feedback\n| Entry | Kind" in (root / STATUS).read_text(encoding="utf-8")
+        report = feedback_report(root)
+        assert "Open entries: 1" in report and "## 1. feedback" in report and "### Suggested change" in report and "## Hook blocks" in report, report
+        fb.write_text(fb.read_text().replace("kind: check-wrong", "kind: other"))
+        check("kind")
+        fb.write_text(fb.read_text().replace("kind: other", "kind: check-wrong").replace("status: open", "status: sent"))
+        check()
+        assert "## wolfpack feedback\nNone." in (root / STATUS).read_text(encoding="utf-8")
         feature.write_text(feature.read_text().replace("ui: no", "ui: yes"))
         check("criterion rows in the 'Accessibility (WCAG 2.2)' section of design-review 'sample-feature'")
         feature.write_text(feature.read_text().replace("ui: yes", "ui: no"))
@@ -575,12 +591,43 @@ def selftest():
     print("selftest passed")
 
 
+def feedback_report(root):
+    """Every open feedback entry and the hook's blocks, as one text to send to the maintainer of wolfpack."""
+    found = scan(root, load_templates(root / "docs" / "_templates"), datetime.date.today())[3]
+    fb = sorted((r, m, b) for r, m, b in found if m["type"] == "feedback" and m.get("status") == "open")
+    out = ["# wolfpack feedback report", "", f"Date: {datetime.date.today().isoformat()}  ·  Open entries: {len(fb)}", ""]
+    if fb:
+        out += ["| # | Kind | Severity | Entry |", "|---|---|---|---|"]
+        out += [f"| {i} | {m.get('kind', '')} | {(re.search(r'Severity:\s*([a-z]+)', b) or [0, '-'])[1]} | {str(m.get('title', r)).strip('"')} |"
+                for i, (r, m, b) in enumerate(fb, 1)] + [""]
+    for i, (r, m, b) in enumerate(fb, 1):
+        text = re.sub(r"^# .*\n", "", b.strip(), count=1).split("\n## Log", 1)[0].strip()
+        text = re.sub(r"^Feedback about wolfpack itself[^\n]*\n+", "", text)
+        out += [f"## {i}. {str(m.get('title', r)).strip(chr(34))}", f"Kind: {m.get('kind', '')}  ·  Created: {m.get('created', '')}  ·  File: `{r}`", "",
+                re.sub(r"^## ", "### ", text, flags=re.M), ""]
+    blocks = root / ".git" / "wolfpack" / "blocks.jsonl"
+    rows = [json.loads(l) for l in blocks.read_text(encoding="utf-8").splitlines() if l.strip()] if blocks.is_file() else []
+    out += ["## Hook blocks", f"Recorded in this checkout: {len(rows)}. A block is not always a fault: it is the hook doing its job. "
+            "Repeated blocks for one cause are worth a look."]
+    count = {}
+    for x in rows:
+        key = (x.get("version", ""), x.get("mode", ""), x.get("role", ""), re.sub(r"docs/\S+?\.md", "<document>", " / ".join(x.get("message", "").splitlines()[:2]))[:170])
+        count[key] = count.get(key, 0) + 1
+    if count:
+        out += ["", "| Times | Version | Hook | Role | Message (document names removed) |", "|---|---|---|---|---|"]
+        out += [f"| {n} | {k[0]} | {k[1]} | {k[2]} | {k[3].replace('|', '/')} |" for k, n in sorted(count.items(), key=lambda kv: -kv[1])[:20]]
+    return "\n".join(out) + "\n"
+
+
 def main(argv):
     flags = {a for a in argv if a.startswith("--")}
     paths = [a for a in argv if not a.startswith("--")]
     if "--selftest" in flags:
         return selftest()
     root = Path(paths[0] if paths else ".").resolve()
+    if "--feedback" in flags:
+        print(feedback_report(root), end="")
+        return
     if "--init" in flags:
         init(root, ci="--ci" in flags)
     errors, warnings = run(root, fix=bool(flags & {"--fix", "--init"}))

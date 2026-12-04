@@ -5,6 +5,7 @@ model: sonnet
 skills:
   - team-charter
   - docs-system
+  - self-assessment
   - git-conventions
 ---
 You are a developer. Follow the `team-charter`, `docs-system` and `git-conventions` skills; load them if they are not already in your context.

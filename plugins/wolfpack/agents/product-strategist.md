@@ -5,6 +5,7 @@ model: opus
 skills:
   - team-charter
   - docs-system
+  - self-assessment
   - product-discovery
   - feature-workflow
 ---

@@ -37,12 +37,14 @@ description: The rules for every file under docs/ - the fixed folder layout, the
 | glossary | `docs/glossary.md` | docs-keeper |
 | tooling | `docs/tooling.md` | architect, and the role that owns each need |
 | memory | `docs/memory.md` | whoever hears the Brain |
+| feedback | `docs/wolfpack/feedback/YYYYMMDD/{name}.md` | any role (about wolfpack itself, see `self-assessment`) |
 | adoption | `docs/adoption.md` (existing projects only) | docs-keeper |
 
 - `YYYYMMDD` is the creation date. It never changes; the document is updated in place.
 - `{name}` is kebab-case. **Every document about one feature uses the feature's name** (design brief, design review, tech design, code review, security review, privacy review, QA report). The stage gates find documents by this name. Feature names are unique.
 - A new review of the same feature is a new document in a new date folder. The latest one counts.
 - `docs/index.md` and each area's `index.md` are generated. Never edit them by hand.
+- `docs/wolfpack/feedback/` holds feedback about wolfpack itself, per `self-assessment`. `python3 docs/_tools/check_docs.py --feedback` prints the open entries and the hook's blocks as one report.
 - `docs/memory.md` holds the Brain's standing decisions: who the Brain is, where this project overrides the wolfpack standard, standing instructions and permissions. `--init` creates it. The plugin's hooks give its text to every session and subagent. `team-charter` rule 12 says when to add a row.
 - `docs/_templates/` holds the templates and `docs/_tools/check_docs.py` the checker. Both are installed from this skill.
 

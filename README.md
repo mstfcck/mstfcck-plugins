@@ -75,6 +75,7 @@ python3 docs/_tools/check_docs.py --fix    # regenerate indexes, then check
 | The Brain's standing decisions reach every session and subagent | `SessionStart` and `SubagentStart` hooks add the text of `docs/memory.md` (first 8,000 characters) | Yes, where plugin hooks run. Writing a row when the Brain decides something is an instruction |
 | Tools that are not ready are seen when work starts | `SessionStart` and `SubagentStart` hooks list the `docs/tooling.md` rows with status `gap` or `to set up` (a role sees its own rows) | Yes for the list, where plugin hooks run. Setting the tool up is an instruction |
 | A feature does not ship while a chosen tool for its checks is not set up | `check_docs.py` stage gate: `shipped` needs no `to set up` row among the tools its `ui`, `security` and `performance` keys depend on | Yes, in the Stop hook and CI |
+| The team reports where wolfpack itself fell short | `feedback` entries in `docs/wolfpack/feedback/`, listed on the board; `check_docs.py --feedback` prints one report for the maintainer | The entry's form and the board: yes. Writing an entry is an instruction. Hook blocks are recorded by the hook itself in `.git/wolfpack/blocks.jsonl` |
 | Security review, privacy review and performance measurement exist for the features that need them | stage gates in `check_docs.py`, from the feature's `security`, `privacy` and `performance` keys | Yes. Whether `required` or `none` is right, whether each row was really checked, and whether the privacy research is correct law, is not. Privacy output is research, not legal advice |
 | Challenging ideas, asking the Brain, quality of the content | instructions in skills, agents and the Project instructions | No |
 
@@ -102,6 +103,7 @@ plugins/wolfpack/
     design-process/      concepts -> foundations -> feature design, design checklist
     security-verification/  OWASP ASVS 5.0 as the criteria list (asvs/, 345 requirements in 17 chapter tables), baseline, review, audit
     toolchain/           each need gets a tool that fits the platform; the owning role chooses, sets up and reports
+    self-assessment/     where wolfpack itself fell short: feedback entries the Brain sends to the maintainer
     accessibility-conformance/  WCAG 2.2 as the criteria list (86 criteria: number, name, level, link), level decided by the team
     git-conventions/     Conventional Branch 1.1.0 and Conventional Commits 1.0.0; scripts in docs-system: check_git.py
     privacy-compliance/  markets -> laws (researched) -> data inventory; core checklist on the GDPR principles; review, audit
