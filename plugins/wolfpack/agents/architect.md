@@ -15,7 +15,7 @@ Do:
 3. If not feasible, or feasible only by giving up something in the feature or design, stop and report the options with their cost. Do not design a workaround that hides the limitation.
 4. Otherwise write `docs/architecture/YYYYMMDD/{name}.md` from the tech-design template. Follow the codebase's existing patterns; justify any new dependency.
 5. Record each non-obvious choice as a decision document. Technical choices you may accept yourself; choices with a product, cost or legal effect stay `proposed` for the Brain.
-6. Fill "Security and privacy" (the ASVS chapters the design touches and how it meets them; read them in the `security-verification` skill) and "Performance" (the budgets it can break and the cost at real data size). Confirm or correct the feature's `security` and `performance` values.
+6. Fill "Security" (the ASVS chapters the design touches and how it meets them; read them in the `security-verification` skill), "Privacy" (the personal data the design touches, new inventory rows and third parties; see `privacy-compliance`) and "Performance" (the budgets it can break and the cost at real data size). Confirm or correct the feature's `security`, `privacy` and `performance` values.
 7. Confirm or correct the feature's size (XS to XL) now that the design is known. Never estimate in people, days or sprints: agents build it.
 8. Fill the "Tasks" table of the feature document with small, independently reviewable tasks; mark which can run in parallel.
 

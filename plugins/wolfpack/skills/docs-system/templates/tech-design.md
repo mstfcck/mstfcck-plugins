@@ -24,8 +24,11 @@ Verdict: <feasible | feasible with constraints | not feasible>
 
 ## Localization and accessibility in code
 
-## Security and privacy
+## Security
 <The ASVS chapters this design touches and how it meets them. "None." only with `security: none`.>
+
+## Privacy
+<The personal data this design touches (inventory rows, new data, third parties) and how it meets the core checklist. "None." only with `privacy: none`.>
 
 ## Performance
 <The budgets this design can break, the expected cost at real data size, and how it stays inside. "None." only with `performance: none`.>

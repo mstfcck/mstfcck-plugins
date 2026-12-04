@@ -25,9 +25,11 @@ description: The rules for every file under docs/ - the fixed folder layout, the
 | design-review | `docs/design/reviews/YYYYMMDD/{name}.md` | design-reviewer |
 | tech-design | `docs/architecture/YYYYMMDD/{name}.md` | architect |
 | security-baseline | `docs/security/baseline.md` | security-reviewer |
+| privacy-baseline | `docs/privacy/baseline.md` | privacy-reviewer |
 | performance-budget | `docs/performance/budget.md` | architect |
 | code-review | `docs/verification/code-reviews/YYYYMMDD/{name}.md` | code-reviewer |
 | security-review | `docs/verification/security/YYYYMMDD/{name}.md` | security-reviewer |
+| privacy-review | `docs/verification/privacy/YYYYMMDD/{name}.md` | privacy-reviewer |
 | qa-report | `docs/verification/qa/YYYYMMDD/{name}.md` | qa-engineer |
 | release | `docs/releases/YYYYMMDD/{name}.md` | qa-engineer |
 | changelog | `docs/changelog.md` | developer |
@@ -35,14 +37,14 @@ description: The rules for every file under docs/ - the fixed folder layout, the
 | adoption | `docs/adoption.md` (existing projects only) | docs-keeper |
 
 - `YYYYMMDD` is the creation date. It never changes; the document is updated in place.
-- `{name}` is kebab-case. **Every document about one feature uses the feature's name** (design brief, design review, tech design, code review, security review, QA report). The stage gates find documents by this name. Feature names are unique.
+- `{name}` is kebab-case. **Every document about one feature uses the feature's name** (design brief, design review, tech design, code review, security review, privacy review, QA report). The stage gates find documents by this name. Feature names are unique.
 - A new review of the same feature is a new document in a new date folder. The latest one counts.
 - `docs/index.md` and each area's `index.md` are generated. Never edit them by hand.
 - `docs/_templates/` holds the templates and `docs/_tools/check_docs.py` the checker. Both are installed from this skill.
 
 ## Create or change a document
 1. Copy the template for the type from `docs/_templates/<type>.md` to the path in the table.
-2. Replace the frontmatter with these keys: `type`, `title`, `status` (one value from the template's list), `owner` (your role), `created`, `updated` (both `YYYY-MM-DD`). Keep any other key the template has, with one of its values: a feature has `ui: yes` or `ui: no`, `security: required` or `none`, `performance: required` or `none` (see `feature-workflow`), and `merge: brain` unless the Brain allowed automatic merge (`merge: auto`, see `feature-workflow`).
+2. Replace the frontmatter with these keys: `type`, `title`, `status` (one value from the template's list), `owner` (your role), `created`, `updated` (both `YYYY-MM-DD`). Keep any other key the template has, with one of its values: a feature has `ui: yes` or `ui: no`, `security`, `privacy` and `performance`, each `required` or `none` (see `feature-workflow`), and `merge: brain` unless the Brain allowed automatic merge (`merge: auto`, see `feature-workflow`).
 3. Fill every section. Keep every `## ` heading of the template. Replace every `<placeholder>` line. Write "None." where a section does not apply and "Pending." where the work is not done yet.
 4. On every change: set `updated`, set `status`, and add one line to `## Log`.
 5. Use the terms in `docs/glossary.md`. Propose a new term to the docs-keeper; do not invent a synonym.
@@ -68,12 +70,13 @@ Stage-gate errors (a feature's `status` must be backed by documents):
 |---|---|
 | `approved` and later | `Verdict: Go` in its Evaluation; an `approved` brief; a `current` market overview |
 | `building` and later | an `approved` tech design with a feasible verdict; and, unless `ui: no`: an `approved` design brief, `approved` design foundations, and the latest design review `approved` |
-| `building` and later, with `security: required` | an `approved` security baseline; the tech design's "Security and privacy" section filled |
+| `building` and later, with `security: required` | an `approved` security baseline; the tech design's "Security" section filled |
+| `building` and later, with `privacy: required` | an `approved` privacy baseline; the tech design's "Privacy" section filled |
 | `building` and later, with `performance: required` | an `approved` performance budget; the tech design's "Performance" section filled |
-| `shipped` | the latest code review `approved` and the latest QA report `passed`; with `security: required`, the latest security review `approved`; with `performance: required`, measurement rows in the QA report's "Performance" section |
+| `shipped` | the latest code review `approved` and the latest QA report `passed`; with `security: required`, the latest security review `approved`; with `privacy: required`, the latest privacy review `approved`; with `performance: required`, measurement rows in the QA report's "Performance" section |
 
 - A "No-go" that the Brain overrides: write `Verdict: No-go, overridden by the Brain` and link the decision document.
-- Warnings do not fail the check: sentences over 25 words. Shorten them.
+- Warnings do not fail the check: sentences over 25 words (shorten them); an estimate in people or time; an approved privacy baseline not updated for more than 183 days (re-check the laws).
 - Never change a status to get past a gate. If a gate blocks, the earlier stage is not done: do it, or escalate.
 - A new document type needs a new template first. Propose it to the docs-keeper; do not invent a location.
 

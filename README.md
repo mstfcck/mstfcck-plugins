@@ -8,13 +8,15 @@ You are the **Brain**: you bring ideas and make the decisions. The Project coord
 
 ```
 Foundation    docs-keeper, market-hunter, domain-researcher, product-strategist, uxui-designer,
-              security-reviewer (security baseline, ASVS level), architect (performance budget)
+              security-reviewer (security baseline, ASVS level), privacy-reviewer (privacy baseline:
+              markets, laws, data inventory), architect (performance budget)
 Brain's idea
   -> Evaluate      product-strategist (+ market-hunter, domain-researcher)   feature document, verdict
   -> Design        uxui-designer -> Claude Design artifact -> design-reviewer
   -> Architecture  architect                                                 feasibility, tech design, tasks
   -> Build         developer
-  -> Verify        code-reviewer, qa-engineer (+ measurements), design-reviewer, security-reviewer (ASVS)
+  -> Verify        code-reviewer, qa-engineer (+ measurements), design-reviewer, security-reviewer (ASVS),
+                   privacy-reviewer (core checklist + differences per law)
   -> Ship          docs-keeper check, then the Brain merges (or the thread, if the Brain set `merge: auto`)
   -> Release       qa-engineer                                               release document, store checklist
 ```
@@ -36,8 +38,9 @@ Every document under `docs/` has a fixed type, path and template. Indexes are ge
 | `docs/design/foundations.md`, `concepts/`, `features/`, `reviews/` | design | uxui-designer, design-reviewer |
 | `docs/architecture/YYYYMMDD/{name}.md` | tech-design | architect |
 | `docs/security/baseline.md` | security-baseline (ASVS level, chapters in scope) | security-reviewer |
+| `docs/privacy/baseline.md` | privacy-baseline (markets, laws, data inventory, user rights) | privacy-reviewer |
 | `docs/performance/budget.md` | performance-budget | architect |
-| `docs/verification/code-reviews/`, `security/`, `qa/` | code-review, security-review, qa-report | code-reviewer, security-reviewer, qa-engineer |
+| `docs/verification/code-reviews/`, `security/`, `privacy/`, `qa/` | code-review, security-review, privacy-review, qa-report | code-reviewer, security-reviewer, privacy-reviewer, qa-engineer |
 | `docs/releases/YYYYMMDD/{name}.md` | release | qa-engineer |
 | `docs/changelog.md` | changelog | developer |
 | `docs/glossary.md` | glossary | docs-keeper |
@@ -46,7 +49,7 @@ Every document under `docs/` has a fixed type, path and template. Indexes are ge
 `check_docs.py` enforces it. It needs only Python 3.
 
 - **Form:** type, location, name, date, status, required sections, line limit, unfilled template lines, broken links, stale research and market documents, up-to-date indexes.
-- **Stage gates:** a feature's status must be backed by documents. `approved` needs verdict "Go", an approved brief and a current market overview. `building` needs an approved, feasible tech design and, unless `ui: no`, an approved design brief, foundations and design review. `shipped` needs an approved code review and a passed QA report. A feature with `security: required` also needs the approved security baseline and a filled security section in the tech design to be built, and an approved security review to ship. A feature with `performance: required` needs the approved performance budget and a filled performance section, and measurements in its QA report.
+- **Stage gates:** a feature's status must be backed by documents. `approved` needs verdict "Go", an approved brief and a current market overview. `building` needs an approved, feasible tech design and, unless `ui: no`, an approved design brief, foundations and design review. `shipped` needs an approved code review and a passed QA report. A feature with `security: required` also needs the approved security baseline and a filled security section in the tech design to be built, and an approved security review to ship. A feature with `privacy: required` needs the approved privacy baseline and a filled privacy section to be built, and an approved privacy review to ship. A feature with `performance: required` needs the approved performance budget and a filled performance section, and measurements in its QA report.
 - **Warnings:** sentences over 25 words.
 
 ```bash
@@ -65,7 +68,7 @@ python3 docs/_tools/check_docs.py --fix    # regenerate indexes, then check
 | No finishing with a failing docs check | plugin `Stop` / `SubagentStop` hook blocks once and shows the errors | Yes, where plugin hooks run |
 | Non-coding roles stay out of the code | plugin `PreToolUse` hook blocks Edit / Write outside `docs/` for the strategist, hunter, researcher, designer, reviewers and docs-keeper | Yes. Shell writes are caught when the agent stops: the hook compares the files outside `docs/` at agent start and stop (git repositories only; a parallel coding agent can cause a false alarm). A cloud thread does not hold a subagent on a hook block (tested 2026-12-03), so there the main session is blocked instead when it stops |
 | Team rules loaded in every session | plugin `SessionStart` hook adds a reminder | Yes, where plugin hooks run |
-| Security review and performance measurement exist for the features that need them | stage gates in `check_docs.py`, from the feature's `security` and `performance` keys | Yes. Whether `required` or `none` is right, and whether each ASVS row was really checked, is not |
+| Security review, privacy review and performance measurement exist for the features that need them | stage gates in `check_docs.py`, from the feature's `security`, `privacy` and `performance` keys | Yes. Whether `required` or `none` is right, whether each row was really checked, and whether the privacy research is correct law, is not. Privacy output is research, not legal advice |
 | Challenging ideas, asking the Brain, quality of the content | instructions in skills, agents and the Project instructions | No |
 
 The hooks do nothing in a repository without `docs/_tools/check_docs.py`.
@@ -79,7 +82,7 @@ Writing rules follow ASD-STE100 Simplified Technical English and plain-language 
 plugins/wolfpack/
   .claude-plugin/plugin.json
   agents/   product-strategist, market-hunter, domain-researcher, uxui-designer, design-reviewer,
-            architect, developer, code-reviewer, security-reviewer, qa-engineer, docs-keeper
+            architect, developer, code-reviewer, security-reviewer, privacy-reviewer, qa-engineer, docs-keeper
   hooks/    hooks.json, wolfpack_hook.py (session reminder, role lanes, docs check on stop)
   skills/
     team-charter/        rules: challenge ideas, never fake feasibility, communicate through documents
@@ -90,6 +93,7 @@ plugins/wolfpack/
     market-research/     hunt procedure, evidence rules
     design-process/      concepts -> foundations -> feature design, design checklist
     security-verification/  OWASP ASVS 5.0 as the criteria list (asvs/, 345 requirements in 17 chapter tables), baseline, review, audit
+    privacy-compliance/  markets -> laws (researched) -> data inventory; core checklist on the GDPR principles; review, audit
 PROJECT_INSTRUCTIONS.md  paste into each Project's instructions
 ```
 

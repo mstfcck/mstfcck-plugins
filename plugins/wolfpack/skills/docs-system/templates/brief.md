@@ -25,6 +25,9 @@ max_lines: 150
 
 ## Users and tenancy
 
+## Markets
+<The countries and regions where the product is offered to users, and from when. They decide which privacy laws apply; see docs/privacy/baseline.md.>
+
 ## Languages and regions
 <Supported locales, default locale, RTL yes / no.>
 

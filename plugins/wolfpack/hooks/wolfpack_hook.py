@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 ROLES = {"product-strategist", "market-hunter", "domain-researcher", "uxui-designer", "design-reviewer",
-         "architect", "developer", "code-reviewer", "security-reviewer", "qa-engineer", "docs-keeper"}
+         "architect", "developer", "code-reviewer", "security-reviewer", "privacy-reviewer", "qa-engineer", "docs-keeper"}
 # Roles that write documents only. The architect (spikes), developer and qa-engineer (tests) write code.
 DOCS_ONLY = ROLES - {"architect", "developer", "qa-engineer"}
 REMINDER = """wolfpack is active in this repository.

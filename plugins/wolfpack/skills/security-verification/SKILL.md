@@ -4,7 +4,7 @@ description: How the team checks security - the OWASP ASVS 5.0 requirement table
 ---
 # Security review
 
-Follow `team-charter` and `docs-system`. The criteria list is OWASP ASVS 5.0.0. Its 345 requirements are in `${CLAUDE_SKILL_DIR}/asvs/`, one file per chapter. Every security check starts from these tables, not from memory.
+Follow `team-charter` and `docs-system`. This skill covers security, including the technical protection of data (ASVS V14). Whether the product may hold and use personal data, under which law, is `privacy-compliance`. The criteria list is OWASP ASVS 5.0.0. Its 345 requirements are in `${CLAUDE_SKILL_DIR}/asvs/`, one file per chapter. Every security check starts from these tables, not from memory.
 
 ## Chapters
 Read only the chapters that apply. Read each of those in full.
@@ -39,7 +39,7 @@ The security-reviewer writes `docs/security/baseline.md` from the `security-base
 A feature has `security: required` when it adds or changes any of these: authentication, sessions or authorization; input that reaches an interpreter, a query, a file path or a URL; personal or sensitive data; secrets, keys or cryptography; file upload or download; an endpoint, a webhook or a call to an outside service; a dependency; build, deploy or server configuration. Otherwise `security: none`, with the reason in the Evaluation section. When in doubt, it is required.
 
 ## Review a feature
-1. Read the baseline, the feature document, the technical design ("Security and privacy"), then the diff and the code it connects to.
+1. Read the baseline, the feature document, the technical design ("Security"), then the diff and the code it connects to.
 2. Pick the chapters: those the baseline marks as applying **and** the change touches. Read them.
 3. For each requirement at or below the level, find the code that meets it or breaks it. Record one row: the ID, the result, the evidence.
    - `pass`: you saw the code, the test or the configuration. Give file and line.

@@ -31,7 +31,8 @@ Give every item a status: Decided / Assumed / Unknown / N/A. Items marked (resea
 - Who translates, and how are translations kept current?
 
 ## 6. Legal and compliance (research; flag for professional review)
-- Privacy: which laws apply by user location (for example GDPR, KVKK, CCPA), what personal data is processed, consent, privacy policy.
+- Markets: in which countries and regions is the product offered to users, now and planned? The Brain decides; they go into the brief.
+- Privacy: which laws apply in those markets (for example GDPR, KVKK, CCPA), what personal data is processed, consent, privacy notice. Details go into `docs/privacy/baseline.md` (`privacy-compliance`).
 - Children's data rules if children can use it.
 - Content rights and licensing: does the app distribute, link to, or only play user-supplied content? Store policy on this.
 - Accessibility law that applies to the product and market.

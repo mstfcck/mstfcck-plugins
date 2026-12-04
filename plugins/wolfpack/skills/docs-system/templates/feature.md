@@ -8,6 +8,7 @@ max_lines: 120
 ui: yes | no
 merge: brain | auto
 security: required | none
+privacy: required | none
 performance: required | none
 ---
 # <Feature title>
@@ -21,7 +22,7 @@ Verdict: <Go | Go with changes | Needs research | No-go>
 - Weaknesses and risks:
 - Cheaper alternative:
 - Size: <XS | S | M | L | XL>, because <what drives it>
-- Security and performance: <why each is required, or why none>
+- Security, privacy and performance: <why each is required, or why none>
 - Market evidence: <links to docs/market/>
 - Brief impact: <none | sections that change>
 
