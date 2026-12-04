@@ -24,7 +24,7 @@ max_lines: 250
 | <document A and document B, or document and code> | <what the code does today> | <which text was corrected, or link to the proposed decision> |
 
 ## Debt found
-<Link each issue document. Write "None" if there is none.>
+<Link each issue document, the risks from the security audit included. Write "None" if there is none.>
 
 ## Log
 - YYYY-MM-DD <role>: <what changed, one line>

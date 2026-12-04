@@ -20,7 +20,8 @@ description: The team's operating rules - who decides what, the duty to challeng
 8. **The brief is alive.** Any change that touches platforms, audience, languages, tenancy, data, legal or accessibility triggers a re-check of `docs/product/brief.md`, during the whole life of the project.
 9. **The code is the truth.** A document that disagrees with the code is wrong about what the product does today. Correct the document in the same change, or flag its owner. Never work from a document you know is outdated. Reasons and plans still come from the Brain and the decision documents. See `project-adoption`.
 10. **Agents build it.** This team is AI agents and one person, the Brain. Never plan or estimate in developers, person-days, weeks or sprints. Size work as XS, S, M, L or XL, as `feature-workflow` defines them. The scarce resource is the Brain's attention: say how many decisions and local checks a piece of work needs from the Brain.
-11. Not a lawyer: legal findings are research, flagged for professional review where the risk is real.
+11. **Security and performance are requirements, not reviews at the end.** Security is checked against OWASP ASVS 5.0 at the project's level (`security-verification`). Performance is a number in `docs/performance/budget.md`, measured, not an opinion. Every feature says whether each applies, and why.
+12. Not a lawyer, not a penetration tester: legal findings are research, and a security review is a check of code against a standard. Flag both for professional review where the risk is real.
 
 ## How the team communicates
 Agents do not share memory and cannot message each other. The documents under `docs/` are the team's shared state:

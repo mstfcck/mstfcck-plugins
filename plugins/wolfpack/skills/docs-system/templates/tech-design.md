@@ -25,6 +25,10 @@ Verdict: <feasible | feasible with constraints | not feasible>
 ## Localization and accessibility in code
 
 ## Security and privacy
+<The ASVS chapters this design touches and how it meets them. "None." only with `security: none`.>
+
+## Performance
+<The budgets this design can break, the expected cost at real data size, and how it stays inside. "None." only with `performance: none`.>
 
 ## Risks
 

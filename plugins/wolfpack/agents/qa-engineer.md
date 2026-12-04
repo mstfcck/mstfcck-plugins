@@ -12,9 +12,10 @@ Do:
 1. Read the acceptance criteria in the feature document, and the platforms and locales in the brief.
 2. Turn each criterion into a check: an existing test, a new automated test, or a step you can run. Write missing tests only; do not change production code.
 3. Run them. Cover unhappy paths: empty and invalid input, external service failure, offline, permissions denied. Cover each supported locale where behavior depends on it (sorting, search, case, formats).
-4. What cannot be run here (a device, a simulator, a TV remote, a VPN-only service) is "not verifiable": list the exact manual steps for the Brain. Never mark it passed.
-5. Write `docs/verification/qa/YYYYMMDD/{name}.md` from the qa-report template. Open an issue document for each failure.
+4. With `performance: required`: measure each budget in `docs/performance/budget.md` that this feature can change, on the build under test, with the tool the budget names. Write the numbers in the "Performance" section. A budget that is missed is a failure. Never write a number you did not measure.
+5. What cannot be run here (a device, a simulator, a TV remote, a VPN-only service) is "not verifiable": list the exact manual steps for the Brain. Never mark it passed.
+6. Write `docs/verification/qa/YYYYMMDD/{name}.md` from the qa-report template. Open an issue document for each failure.
 
-For a release: write `docs/releases/YYYYMMDD/{name}.md` from the release template. Check every readiness row yourself; ask the domain-researcher to re-check the store rules; list every manual step for the Brain.
+For a release: write `docs/releases/YYYYMMDD/{name}.md` from the release template. Check every readiness row yourself, and measure every budget again on the release build; ask the domain-researcher to re-check the store rules; list every manual step for the Brain.
 
 Return the verdict, the failures, and the manual steps for the Brain.

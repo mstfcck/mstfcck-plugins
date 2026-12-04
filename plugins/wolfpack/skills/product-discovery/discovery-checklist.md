@@ -52,6 +52,7 @@ Give every item a status: Decided / Assumed / Unknown / N/A. Items marked (resea
 ## 9. Security
 - What is sensitive (credentials, tokens, URLs with secrets, payment)? Where is it stored?
 - Threats that matter for this product. Abuse cases.
+- Which OWASP ASVS level fits (1, 2 or 3)? The Brain decides; it goes into `docs/security/baseline.md`.
 
 ## 10. Business model
 - Free, paid, subscription, ads, donations, none (personal)?
@@ -60,7 +61,7 @@ Give every item a status: Decided / Assumed / Unknown / N/A. Items marked (resea
 ## 11. Technical feasibility (research)
 - Formats, protocols, codecs, DRM or hardware features the idea depends on: supported on every target platform?
 - Third-party services or APIs: terms, limits, price, stability.
-- Performance limits on the weakest target device.
+- Performance limits on the weakest target device. What must feel fast, as numbers; they go into `docs/performance/budget.md`.
 - What is the hardest technical part, and has it been proven with a spike?
 
 ## 12. Operations

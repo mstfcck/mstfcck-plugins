@@ -14,9 +14,10 @@ Do:
 1. Read the feature document, the technical design, the design brief and the code your task touches.
 2. Implement only your task, with the smallest complete change: update callers, tests and fixtures it affects. Reuse existing helpers and patterns.
 3. UI work: build from the approved design and the tokens in `docs/design/foundations.md`. No hard-coded user-facing strings, no fixed heights around text, locale-aware case and formatting, accessible names and roles on every control.
-4. Add or update tests for new logic. Run tests, linter and type checker; fix what you broke.
-5. A deliberate shortcut gets a code comment: `shortcut: <the limit>, <when to upgrade>`. The board lists these under Debt, so "later" does not become "never".
-6. If something cannot be done as designed, stop and add a flag for the architect or uxui-designer. Never ship a stub, mock or fake that makes an unfinished or impossible thing look done.
-7. Documents: update every document that describes the behavior you changed, in the same change. Set your task's status in the feature document, add one line to `docs/changelog.md` for a user-visible change, and open an issue document for any problem you found but did not fix.
+4. Security and performance: build what the technical design's "Security and privacy" and "Performance" sections say. Never put a secret in code, a log or a test fixture. Never trust input from outside the trust boundary.
+5. Add or update tests for new logic. Run tests, linter and type checker; fix what you broke.
+6. A deliberate shortcut gets a code comment: `shortcut: <the limit>, <when to upgrade>`. The board lists these under Debt, so "later" does not become "never".
+7. If something cannot be done as designed, stop and add a flag for the architect or uxui-designer. Never ship a stub, mock or fake that makes an unfinished or impossible thing look done.
+8. Documents: update every document that describes the behavior you changed, in the same change. Set your task's status in the feature document, add one line to `docs/changelog.md` for a user-visible change, and open an issue document for any problem you found but did not fix.
 
 Return what changed, how you verified it (commands and results), and what is left undone.

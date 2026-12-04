@@ -15,6 +15,11 @@ max_lines: 80
 | Criterion | Platform / locale | How checked | Result (pass / fail / not verifiable) | Evidence |
 |---|---|---|---|---|
 
+## Performance
+<"None." with `performance: none`. Otherwise one row per budget this feature can change.>
+| Budget # | Budget | Measured | Where and how | Result (pass / fail / not verifiable) |
+|---|---|---|---|---|
+
 ## Manual steps for the Brain
 <Exact steps for everything that could not be run here.>
 

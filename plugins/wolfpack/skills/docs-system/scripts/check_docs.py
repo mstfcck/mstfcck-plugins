@@ -35,6 +35,7 @@ HUMAN_ESTIMATE = re.compile(r"\b(?:sprints?|story points?|(?:person|man|dev(?:el
                             r"|\d+\s+(?:developers?|engineers?|devs)\b|\d+\s*(?:-\s*\d+\s*)?(?:weeks?|months?)\s+(?:of\s+)?(?:work|effort|development))", re.I)
 SIZED_TYPES = {"feature", "roadmap", "tech-design", "issue", "decision"}
 ORDER = ["idea", "evaluating", "approved", "designing", "building", "verifying", "shipped"]
+EMPTY = {"", "none", "pending"}  # a section that says nothing
 WAITING = {"proposed", "draft", "in-review"}  # statuses that wait for the Brain's answer
 SHORTCUT = re.compile(r"(?:#|//|--|/\*|<!--)\s*shortcut:\s*(.+?)\s*(?:\*/|-->)?$", re.M)
 PLACEHOLDER = re.compile(r"<[^<>\n]+>")
@@ -68,6 +69,12 @@ def no_code(body):
 
 def headings(body):
     return [line.strip() for line in no_code(body).splitlines() if line.startswith("## ")]
+
+
+def section(body, heading):
+    """The text under one "## " heading."""
+    m = re.search(rf"^## {re.escape(heading)}\n(.*?)(?=^## |\Z)", no_code(body), re.M | re.S)
+    return m.group(1).strip() if m else ""
 
 
 def choices(value):
@@ -198,7 +205,7 @@ def gates(found):
     names = [Path(r).stem for r, _, _ in by.get("feature", [])]
     for n in sorted({n for n in names if names.count(n) > 1}):
         errors.append(f"docs/backlog/features: the name '{n}' is used by more than one feature. Names must be unique.")
-    def need_at(level, name, ui, body):
+    def need_at(level, name, ui, body, sec, perf):
         need = []
         if level >= ORDER.index("approved"):
             v = verdict(body)
@@ -212,6 +219,12 @@ def gates(found):
             _, st, tech = latest("tech-design", name)
             if st != "approved" or not verdict(tech).startswith("feasible"):
                 need.append(f"an approved tech-design '{name}' with a feasible verdict")
+            for on, key, doc_type, path, heading in ((sec, "security", "security-baseline", "docs/security/baseline.md", "Security and privacy"),
+                                                     (perf, "performance", "performance-budget", "docs/performance/budget.md", "Performance")):
+                if on and single(doc_type) != "approved":
+                    need.append(f"an approved {path} (or '{key}: none')")
+                if on and st == "approved" and section(tech, heading).lower().rstrip(".") in EMPTY:
+                    need.append(f"the '{heading}' section of tech-design '{name}' filled (or '{key}: none')")
             if ui:
                 if latest("design-brief", name)[1] != "approved":
                     need.append(f"an approved design-brief '{name}' (or 'ui: no')")
@@ -224,6 +237,10 @@ def gates(found):
                 need.append(f"the latest code-review '{name}' approved")
             if latest("qa-report", name)[1] != "passed":
                 need.append(f"the latest qa-report '{name}' passed")
+            if sec and latest("security-review", name)[1] != "approved":
+                need.append(f"the latest security-review '{name}' approved (or 'security: none')")
+            if perf and sum(l.startswith("|") for l in section(latest("qa-report", name)[2], "Performance").splitlines()) < 3:
+                need.append(f"measurements in the 'Performance' section of qa-report '{name}' (or 'performance: none')")
         return need
 
     missing = {}  # feature path -> (next status, what that status still needs)
@@ -232,9 +249,10 @@ def gates(found):
         if status not in ORDER:
             continue
         level, name, ui = ORDER.index(status), Path(rel).stem, meta.get("ui") != "no"
-        errors += [f"{rel}: status '{status}' needs {n}" for n in need_at(level, name, ui, body)]
+        sec, perf = meta.get("security") == "required", meta.get("performance") == "required"
+        errors += [f"{rel}: status '{status}' needs {n}" for n in need_at(level, name, ui, body, sec, perf)]
         if level + 1 < len(ORDER):
-            missing[rel] = (ORDER[level + 1], need_at(level + 1, name, ui, body))
+            missing[rel] = (ORDER[level + 1], need_at(level + 1, name, ui, body, sec, perf))
     return errors, missing
 
 
@@ -276,7 +294,7 @@ def render_status(root, found, missing, legacy):
     blockers = [[link(r, m), f"issue, {field(b, 'Severity')}"] for r, m, b in issues if field(b, "Severity") in ("blocking", "high")]
     latest = {}
     for r, m, _ in sorted(found):
-        if m["type"] in ("code-review", "design-review", "qa-report"):
+        if m["type"] in ("code-review", "design-review", "security-review", "qa-report"):
             latest[(m["type"], Path(r).stem)] = (r, m)
     blockers += [[link(r, m), f"{t}: {m.get('status')}"] for (t, name), (r, m) in sorted(latest.items())
                  if m.get("status") not in ("approved", "passed") and features.get(name) != "shipped"]
@@ -291,8 +309,9 @@ def render_status(root, found, missing, legacy):
     out = ["---", "type: status", "---", "# Status", "", GENERATED, "", "## Waiting for the Brain"]
     out += table(["Document", "Type", "Status", "Created"],
                  [[link(r, m), m["type"], m.get("status", ""), m.get("created", "")] for r, m, _ in found if m.get("status") in WAITING])
-    out += ["## Features"] + table(["Feature", "Status", "Size", "Merge", "Still missing for the next stage"], [
-        [link(r, m), m.get("status", ""), (re.search(r"^- Size:\s*(XS|S|M|L|XL)\b", b, re.M) or [None, "-"])[1], m.get("merge", ""),
+    out += ["## Features"] + table(["Feature", "Status", "Size", "Security", "Performance", "Merge", "Still missing for the next stage"], [
+        [link(r, m), m.get("status", ""), (re.search(r"^- Size:\s*(XS|S|M|L|XL)\b", b, re.M) or [None, "-"])[1],
+         m.get("security", ""), m.get("performance", ""), m.get("merge", ""),
          "; ".join(missing[r][1]) and f"{missing[r][0]}: " + "; ".join(missing[r][1]) or "-" if r in missing else "-"]
         for r, m, b in found if m["type"] == "feature" and m.get("status") not in ("shipped", "rejected")])
     out += ["## Blockers and flags"] + table(["Where", "What"], blockers)
@@ -391,7 +410,7 @@ def selftest():
         def make(doc_type, rel, status, fill="x", updated="2026-12-03", **extra):
             body = PLACEHOLDER.sub(fill, parse((tdir / f"{doc_type}.md").read_text(encoding="utf-8"))[1])
             if doc_type == "feature":
-                extra.setdefault("merge", "brain")
+                extra = {"merge": "brain", "security": "none", "performance": "none", **extra}
             fm = {"type": doc_type, "title": doc_type, "status": status, "owner": "x", "created": "2026-12-01", "updated": updated, **extra}
             path = root / rel
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -460,10 +479,25 @@ def selftest():
         check("the latest design-review 'sample-feature' approved")
         feature.write_text(feature.read_text().replace("ui: yes", "ui: no"))
         check()
+        feature.write_text(feature.read_text().replace("security: none", "security: required").replace("performance: none", "performance: required"))
+        check("needs an approved docs/security/baseline.md")
+        make("security-baseline", "docs/security/baseline.md", "approved", asvs="2")
+        check("needs an approved docs/performance/budget.md")
+        make("performance-budget", "docs/performance/budget.md", "approved")
+        check()
+        tech.write_text(re.sub(r"(## Performance\n).*?\n", r"\1None.\n", tech.read_text(), flags=re.S, count=1))
+        check("the 'Performance' section of tech-design 'sample-feature' filled")
+        tech.write_text(tech.read_text().replace("## Performance\nNone.", "## Performance\nOne query per page."))
+        check()
         feature.write_text(feature.read_text().replace("status: building", "status: shipped"))
         check("the latest qa-report 'sample-feature' passed")
         make("qa-report", "docs/verification/qa/20261203/sample-feature.md", "passed")
         make("code-review", "docs/verification/code-reviews/20261203/sample-feature.md", "approved")
+        check("the latest security-review 'sample-feature' approved")
+        make("security-review", "docs/verification/security/20261203/sample-feature.md", "approved")
+        check("measurements in the 'Performance' section of qa-report")
+        qa = root / "docs/verification/qa/20261203/sample-feature.md"
+        qa.write_text(qa.read_text().replace("## Manual steps", "| 1 | 200 ms | 140 ms | k6, local | pass |\n\n## Manual steps"))
         check()
         make("feature", "docs/backlog/features/20261203/sample-feature.md", "idea", ui="no")
         check("used by more than one feature")

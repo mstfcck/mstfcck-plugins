@@ -35,6 +35,10 @@ max_lines: 150
 ## Data, backend and offline
 
 ## Security
+<Sensitive data, the main threats. Link to docs/security/baseline.md.>
+
+## Performance
+<What must feel fast, on which weakest device. Link to docs/performance/budget.md.>
 
 ## Business model
 

@@ -20,6 +20,9 @@ max_lines: 100
 | Design review approved for every UI change | | |
 | Changelog lists every user-visible change | | |
 | No open blocking issue | | |
+| Security review approved for every `security: required` feature; no open `risk` issue of severity blocking or high | | |
+| Every performance budget measured on this build and met | | |
+| Dependency audit and secret scan run on this build | | |
 
 ## Store and distribution
 | Platform | Listing text in every locale | Screenshots in every locale | Age rating | Privacy declarations | Store rules re-checked (research link, date) |

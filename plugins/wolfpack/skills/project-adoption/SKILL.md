@@ -28,7 +28,8 @@ Follow `team-charter` and `docs-system`. The goal: an existing project follows t
    - *Project rule* that is specific to this code (build and test commands, naming, things never to do here): keep it.
    The result is a short `CLAUDE.md`: what this repository is, how to build and test it, its own rules, and "this project uses the wolfpack plugin; documents are under `docs/`". Show the Brain the diff before it merges. Never delete a rule the Brain wrote without the Brain's approval.
 6. **Debt.** A structure problem in the code that you find on the way (dead code, duplicated logic, a missing test, an outdated dependency) becomes an issue document with kind `debt`. Do not fix it inside a migration pull request. The Brain puts debt on the roadmap.
-7. **Done** when `legacy.txt` is empty or holds only "keep as reference" rows, every `CLAUDE.md` row is `done`, and the checker is clean. Set `docs/adoption.md` to `done`.
+7. **Security and performance** (security-reviewer, architect, qa-engineer). Write the security baseline and the performance budget from what the code does today; use the project's existing security and performance documents as sources and link them. Then run one project audit against the ASVS chapters that apply (`security-verification`, "Audit a whole project") and measure each budget once. Each failure becomes an issue document, kind `risk` or `debt`. Do not fix them inside the adoption. Features that were shipped before the adoption do not get reviews after the fact.
+8. **Done** when `legacy.txt` is empty or holds only "keep as reference" rows, every `CLAUDE.md` row is `done`, and the checker is clean. Set `docs/adoption.md` to `done`.
 
 ## During normal work, in every project
 - When you find a document that disagrees with the code you are reading: correct it in the same pull request if your role owns it. If not, add a flag for the owner. Do not leave it and do not work from it.
