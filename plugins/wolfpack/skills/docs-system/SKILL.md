@@ -35,6 +35,7 @@ description: The rules for every file under docs/ - the fixed folder layout, the
 | release | `docs/releases/YYYYMMDD/{name}.md` | qa-engineer |
 | changelog | `docs/changelog.md` | developer |
 | glossary | `docs/glossary.md` | docs-keeper |
+| tooling | `docs/tooling.md` | architect, and the role that owns each need |
 | memory | `docs/memory.md` | whoever hears the Brain |
 | adoption | `docs/adoption.md` (existing projects only) | docs-keeper |
 
@@ -57,7 +58,7 @@ description: The rules for every file under docs/ - the fixed folder layout, the
 - First use in a repository: `python3 "${CLAUDE_SKILL_DIR}/scripts/check_docs.py" --init --ci`. It installs the templates and the tool into `docs/`, creates the indexes, and adds a GitHub Actions workflow that runs the check on every pull request. Leave out `--ci` if the repository must not have the workflow. Run `--init` again after a plugin update to refresh the templates.
 - Existing repository: the first `--init` lists the documents already in `docs/` in `docs/_tools/legacy.txt`. The checker skips them and reports their count as a warning. Do not move or rewrite them in one step: other files link to them. Use them as sources. When you migrate one to a template, remove its line. Never add a line to this file.
 - `python3 docs/_tools/check_docs.py` checks. `--fix` also regenerates the indexes.
-- `--fix` also writes `docs/status.md`, the board: what waits for the Brain, each feature's stage and what its next stage still needs, blockers and open flags, debt (debt issues and `shortcut:` comments in the code), and health. Read it to answer a status question. Never edit it.
+- `--fix` also writes `docs/status.md`, the board: what waits for the Brain, each feature's stage and what its next stage still needs, blockers and open flags, debt (debt issues, `shortcut:` comments in the code, and tooling rows that are `gap` or `to set up`), and health. Read it to answer a status question. Never edit it.
 - `--init` also installs `docs/_tools/check_git.py`. It checks the branch name and the commit messages of the branch; see `git-conventions`.
 - After a merge or rebase, run `--fix` again: two branches that each added a document leave the index out of date or in conflict. Take either side of an index conflict, then run `--fix`.
 

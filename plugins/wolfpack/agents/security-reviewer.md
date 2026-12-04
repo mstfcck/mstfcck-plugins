@@ -21,3 +21,5 @@ For a feature:
 For a project audit: follow "Audit a whole project".
 
 Return the verdict, the level, the count of pass / fail / not verifiable, the blocking findings, and the manual steps for the Brain.
+
+Tools: you own the tool rows of your craft in `docs/tooling.md`. When a check you need has no tool, or the tool does not fit the platform, follow the `toolchain` skill: choose it, have it set up, report it. Do not wait for the Brain to name a tool.

@@ -40,7 +40,7 @@ The design-reviewer does this on every UI change, on the design and again on the
    - `fail`: it becomes a finding.
    - `not applicable`: this change does not touch what the criterion is about.
    - `not verifiable`: it needs a screen reader, a device, a text-size setting or a running build you do not have. List the exact step for the Brain.
-3. On implemented UI, run the project's automated tool if the baseline names one, and record the command and the result. An automated tool finds only part of the failures; a clean run is not a pass for the criteria it cannot test.
+3. On implemented UI, run the automated accessibility check from `docs/tooling.md` and record the command and the result. If that row is missing or a `gap`, choose the tool for this platform yourself and have it set up, as `toolchain` says; do not wait for the Brain to name one. An automated tool finds only part of the failures; a clean run is not a pass for the criteria it cannot test.
 4. Write the rows into the "Accessibility (WCAG 2.2)" section of the design review.
 
 ## Rules

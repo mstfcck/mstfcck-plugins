@@ -44,6 +44,7 @@ Every document under `docs/` has a fixed type, path and template. Indexes are ge
 | `docs/verification/code-reviews/`, `security/`, `privacy/`, `qa/` | code-review, security-review, privacy-review, qa-report | code-reviewer, security-reviewer, privacy-reviewer, qa-engineer |
 | `docs/releases/YYYYMMDD/{name}.md` | release | qa-engineer |
 | `docs/changelog.md` | changelog | developer |
+| `docs/tooling.md` | tooling: the tool for each need and platform, gaps included | architect and the owning roles |
 | `docs/glossary.md` | glossary | docs-keeper |
 | `docs/memory.md` | memory: the Brain's standing decisions and overrides of the standard | whoever hears the Brain |
 | `docs/index.md`, `docs/*/index.md` | generated | checker |
@@ -98,6 +99,7 @@ plugins/wolfpack/
     market-research/     hunt procedure, evidence rules
     design-process/      concepts -> foundations -> feature design, design checklist
     security-verification/  OWASP ASVS 5.0 as the criteria list (asvs/, 345 requirements in 17 chapter tables), baseline, review, audit
+    toolchain/           each need gets a tool that fits the platform; the owning role chooses, sets up and reports
     accessibility-conformance/  WCAG 2.2 as the criteria list (86 criteria: number, name, level, link), level decided by the team
     git-conventions/     Conventional Branch 1.1.0 and Conventional Commits 1.0.0; scripts in docs-system: check_git.py
     privacy-compliance/  markets -> laws (researched) -> data inventory; core checklist on the GDPR principles; review, audit

@@ -28,7 +28,7 @@ WCAG 2.2 level <AA | AAA>, because <the users and the products this serves>.
 <Assistive technology and settings per platform: screen reader, largest text size, keyboard or remote only, contrast and reduced-motion settings.>
 
 ## Tools
-<Automated checks this project runs, the command for each, and what they cannot test.>
+<The accessibility rows of docs/tooling.md. If there is none for a platform, the design-reviewer chooses one (`toolchain`).>
 
 ## Exceptions the Brain accepted
 <Links to the decision documents and the override rows in docs/memory.md. "None." when there are none.>

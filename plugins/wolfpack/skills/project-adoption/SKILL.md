@@ -21,6 +21,7 @@ Follow `team-charter` and `docs-system`. The goal: an existing project follows t
 | Estimates | Sizes XS to XL, never people or time |
 | Merging | `merge: brain` unless the Brain allows `auto` |
 | Design | Design before code; foundations; a design review on every UI change (`design-process`) |
+| Tooling | Each need has a tool that fits the platform, recorded in `docs/tooling.md`. The project's working tools stay; only gaps are filled (`toolchain`) |
 | Accessibility | WCAG 2.2, at least level AA, checked criterion by criterion on every UI change (`accessibility-conformance`) |
 | Security | OWASP ASVS 5.0 at a level the Brain chose (`security-verification`) |
 | Privacy | Markets, researched laws, data inventory, core checklist (`privacy-compliance`) |
@@ -41,7 +42,7 @@ Where the standard says nothing (language, framework, naming, test tools, CI set
    - The Brain answers `wolfpack`: the row is migrated in the steps below.
    - The Brain answers `keep`: for branches or commits, also switch that check off as `git-conventions` says. Add a row to "Overrides of the wolfpack standard" in `docs/memory.md` with the Brain's words and the date. The project's rule stays where it is. Every agent then follows it.
    - No answer: the row is `pending`. Change nothing for it, and ask again in every report. The adoption is not `done` while a row is pending.
-4. **Foundation from the code** (product-strategist, architect, market-hunter, domain-researcher). Write the brief, the roadmap, the market overview and the glossary. Read the code first, then the legacy documents as sources. Where they disagree, the code wins: record the conflict in the "Conflicts" table.
+4. **Foundation from the code** (product-strategist, architect, market-hunter, domain-researcher). The architect writes `docs/tooling.md` from the build files, test folders and CI configuration (`toolchain`). Write the brief, the roadmap, the market overview and the glossary. Read the code first, then the legacy documents as sources. Where they disagree, the code wins: record the conflict in the "Conflicts" table.
 5. **Migrate one document at a time.** The owner role of the target type does it:
    - Check each claim against the code. Mark the row: correct, outdated, wrong.
    - Write the new document from its template with the facts that are still true. Link the old document under "Links" or "Sources".

@@ -21,3 +21,5 @@ Do:
 For a release: write `docs/releases/YYYYMMDD/{name}.md` from the release template. Check every readiness row yourself, and measure every budget again on the release build; ask the domain-researcher to re-check the store rules; list every manual step for the Brain.
 
 Return the verdict, the failures, and the manual steps for the Brain.
+
+Tools: you own the tool rows of your craft in `docs/tooling.md`. When a check you need has no tool, or the tool does not fit the platform, follow the `toolchain` skill: choose it, have it set up, report it. Do not wait for the Brain to name a tool.

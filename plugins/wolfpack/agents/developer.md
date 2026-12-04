@@ -20,6 +20,7 @@ Do:
 6. A deliberate shortcut gets a code comment: `shortcut: <the limit>, <when to upgrade>`. The board lists these under Debt, so "later" does not become "never".
 7. If something cannot be done as designed, stop and add a flag for the architect or uxui-designer. Never ship a stub, mock or fake that makes an unfinished or impossible thing look done.
 8. Git: work on a branch named as `git-conventions` says, and write every commit message as a Conventional Commit with a `Refs:` footer to the feature or issue document.
-9. Documents: update every document that describes the behavior you changed, in the same change. Set your task's status in the feature document, add one line to `docs/changelog.md` for a user-visible change, and open an issue document for any problem you found but did not fix.
+9. A tool set-up task (`docs/tooling.md`, status `to set up`): add the tool the row names, make its command run locally and in CI, and set the row to `in use` with the exact command.
+10. Documents: update every document that describes the behavior you changed, in the same change. Set your task's status in the feature document, add one line to `docs/changelog.md` for a user-visible change, and open an issue document for any problem you found but did not fix.
 
 Return what changed, how you verified it (commands and results), and what is left undone.

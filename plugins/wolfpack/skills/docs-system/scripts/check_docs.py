@@ -318,6 +318,12 @@ def render_status(root, found, missing, legacy):
                     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", cells[3])  # its links are relative to the feature
                     blockers.append([link(r, m), f"flag for {cells[2]}: {text[:140]}"])
     debt = [f"- {link(r, m)}" for r, m, b in issues if field(b, "Kind") == "debt"] + [f"- {s}" for s in shortcuts(root)]
+    for r, m, b in found:
+        if m["type"] == "tooling":
+            for row in section(b, "Tools").splitlines():
+                cells = [c.strip() for c in row.strip().strip("|").split("|")]
+                if len(cells) >= 5 and cells[0][:1].isdigit() and cells[4].lower() in ("gap", "to set up"):
+                    debt.append(f"- tooling, {cells[4].lower()}: {cells[1]} on {cells[2]} ({link(r, m)})")
     out = ["---", "type: status", "---", "# Status", "", GENERATED, "", "## Waiting for the Brain"]
     out += table(["Document", "Type", "Status", "Created"],
                  [[link(r, m), m["type"], m.get("status", ""), m.get("created", "")] for r, m, _ in found if m.get("status") in WAITING])
@@ -423,6 +429,11 @@ def selftest():
         mem.write_text(mem.read_text().replace("|---|---|---|---|---|---|---|\n", "|---|---|---|---|---|---|---|\n| 1 | Merging | merge: brain | auto | \"merge when green\" | 2026-12-03 | - |\n"))
         assert not run(root, fix=True, today=today)[0]
         assert "Overrides of the wolfpack standard (docs/memory.md): 1" in (root / STATUS).read_text(encoding="utf-8")
+        tooling = "---\ntype: tooling\ntitle: Tooling\nstatus: current\nowner: architect\ncreated: 2026-12-03\nupdated: 2026-12-03\n---\n" \
+            + parse((root / "docs/_templates/tooling.md").read_text())[1].replace("|---|---|---|---|---|---|---|---|---|\n", "|---|---|---|---|---|---|---|---|---|\n| 1 | Accessibility check | Android | - | gap | - | - | - | design-reviewer |\n")
+        (root / "docs/tooling.md").write_text(PLACEHOLDER.sub("x", tooling))
+        assert not run(root, fix=True, today=today)[0]
+        assert "- tooling, gap: Accessibility check on Android" in (root / STATUS).read_text(encoding="utf-8")
         assert "Legacy documents not yet migrated: 1" in (root / STATUS).read_text(encoding="utf-8")
         (root / "docs/new.md").write_text("# New\n", encoding="utf-8")
         init(root)

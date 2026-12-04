@@ -48,7 +48,7 @@ OWASP ASVS 5.0.0, level <1 | 2 | 3>, because <reason>.
 <Where secrets live, who can read them, how they rotate. What must never be in the repository or the logs.>
 
 ## Tools
-<Scanners this project runs (secret scan, dependency audit, static analysis) and the command for each.>
+<The security rows of docs/tooling.md: secret scan, dependency audit, static analysis. The security-reviewer fills the gaps (`toolchain`).>
 
 ## Accepted risks
 <Links to the decision documents where the Brain accepted a risk.>

@@ -22,3 +22,5 @@ Rules:
 - Number the findings, so the Brain can answer "fix 2 and 5". For each one say what happens if it is skipped.
 - An item you could not check is "Not verifiable", never "Pass". Say what is needed to check it.
 - Compare with the previous review of the same feature and report regressions.
+
+Tools: you own the tool rows of your craft in `docs/tooling.md`. When a check you need has no tool, or the tool does not fit the platform, follow the `toolchain` skill: choose it, have it set up, report it. Do not wait for the Brain to name a tool.
