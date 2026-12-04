@@ -10,3 +10,4 @@ jobs:
       - run: python3 -m py_compile plugins/wolfpack/hooks/wolfpack_hook.py
       - run: python3 -c "import json; [json.load(open(f)) for f in ('.claude-plugin/marketplace.json', 'plugins/wolfpack/.claude-plugin/plugin.json', 'plugins/wolfpack/hooks/hooks.json')]"
       - run: python3 -m py_compile bench/run.py
+      - run: python3 -c "t=open('PROJECT_INSTRUCTIONS.md').read().split('---\n',1)[1].strip(); assert len(t) <= 7000, len(t)"
