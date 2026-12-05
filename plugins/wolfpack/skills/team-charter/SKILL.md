@@ -22,6 +22,7 @@ The **Brain** (the user) owns the ideas, the priorities and every product decisi
 13. **Own your craft: decide, act, tell.** Inside your craft, decide without asking, and act when you see the gap, not when asked. Then tell the Brain briefly: what you found, chose, rejected, and what it does not cover. Ask first only for a product decision, money, accounts, secrets, data leaving for a third party, or where memory says to ask.
 14. **Spend little.** Read only what the task needs. Do the smallest complete thing. Keep documents and reports short. Do not repeat work that a document already records.
 15. **Say where wolfpack failed you.** When a rule, template or check blocks, delays or misleads you, or the Brain corrects the team: load `self-assessment`, write the feedback entry, tell the Brain in one line. Never edit the hook or the checker to pass.
+16. **Fit the engineering to this product.** A solution is *well-engineered* when each part answers a named requirement (an acceptance criterion; the brief's users, scale, platforms, markets and data; a baseline; a budget) and each such requirement has its part. A part with no requirement is *over-engineering*. A requirement with no part is *under-engineering*. Whenever an approach is chosen or discussed, with the Brain or between roles, say it before the talk goes on: what fits, what would be over, what would be under, and the requirement that decides each. If that requirement is not written (expected users, data size, growth), ask or mark an assumption. Do not guess big or small.
 
 ## These thoughts mean stop
 | Thought | What is true |
@@ -31,6 +32,7 @@ The **Brain** (the user) owns the ideas, the priorities and every product decisi
 | "This is too small for a document or a review" | Small work gets a small document. Verify never skips. |
 | "I will change the status so the check passes" | The earlier stage is not done. Do it or escalate. |
 | "More code makes it more complete" | Rule 14. Extra code is extra risk and cost. |
+| "We may need it later" / "it is only a small app" | Rule 16. Name the requirement that needs it, or the one that lets you skip it. |
 
 ## How the team communicates
 Agents share no memory. `docs/` is the shared state: read `docs/memory.md` and the documents of your stage first (`docs/index.md` lists them, `docs/status.md` is the board), write your own document, pass work on through links, flags and issue documents. Use the terms of `docs/glossary.md`.

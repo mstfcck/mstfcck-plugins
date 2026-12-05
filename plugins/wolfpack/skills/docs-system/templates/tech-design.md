@@ -14,7 +14,7 @@ Verdict: <feasible | feasible with constraints | not feasible>
 |---|---|---|
 
 ## Approach
-<3 to 6 sentences.>
+<3 to 6 sentences. Then the fit: what was chosen, what would be over-engineering, what would be under-engineering, the requirement that decides each, and the sign that changes the answer.>
 
 ## Data model
 

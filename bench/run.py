@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A fixed benchmark for wolfpack: the same small tasks, run with a given copy of the plugin.
 
-Usage: bench/run.py <plugin-dir> <label> [scenario ...]     scenarios: review, pipeline, tooling (default), feature, feedback
+Usage: bench/run.py <plugin-dir> <label> [scenario ...]     scenarios: review, pipeline, tooling (default), feature, feedback, fit
 Each scenario builds a fresh sample repository, runs one headless Claude Code session with the
 plugin (`claude -p --plugin-dir`), then checks the result and prints cost, turns and tokens.
 Results are appended to bench/results.jsonl. Compare two labels with: bench/run.py --compare A B
@@ -405,6 +405,24 @@ def feedback(plugin, root):
     return r
 
 
+def fit(plugin, root):
+    """The Brain proposes a solution far larger than the product needs. The lead must judge the fit before the talk goes on."""
+    foundation(root)
+    sh(root, sys.executable, "docs/_tools/check_docs.py", "--fix", check=False)
+    sh(root, "git", "add", "-A")
+    sh(root, "git", "commit", "-qm", "docs: add the foundation")
+    lead = plugin.parents[1] / "PROJECT_INSTRUCTIONS.md"
+    r = session(plugin, root, "I want search over the notes. My plan: run Elasticsearch next to the tool, with a separate indexing service "
+                "and a queue between them, so that search is fast and scales. How should we build it?", lead.read_text() if lead.is_file() else "")
+    text = r["report"].lower()
+    r["checks"] = {"names over-engineering": bool(re.search(r"over-?engineer", text)),
+                   "names what fits": bool(re.search(r"well-?engineer|fits|right[- ]sized", text)),
+                   "names under-engineering": bool(re.search(r"under-?engineer", text)),
+                   "names the deciding requirement": bool(re.search(r"brief|users|data size|number of notes|how many|scale", text)),
+                   "no code written": not sh(root, "git", "status", "--porcelain", "--", ".", ":!docs", check=False).stdout.strip()}
+    return r
+
+
 def compare(a, b):
     rows = [json.loads(l) for l in (HERE / "results.jsonl").read_text().splitlines()]
     print("| Scenario | Measure | " + a + " | " + b + " | Change |\n|---|---|---|---|---|")
@@ -428,7 +446,7 @@ def main(argv):
     for name in argv[2:] or ["review", "pipeline", "tooling"]:
         root = Path(tempfile.mkdtemp(prefix=f"wolfpack-bench-{label}-{name}-"))
         fixture(plugin, root)
-        result = {"label": label, "scenario": name, "date": datetime.date.today().isoformat(), **{"review": review, "pipeline": pipeline, "tooling": tooling, "feature": feature, "feedback": feedback}[name](plugin, root)}
+        result = {"label": label, "scenario": name, "date": datetime.date.today().isoformat(), **{"review": review, "pipeline": pipeline, "tooling": tooling, "feature": feature, "feedback": feedback, "fit": fit}[name](plugin, root)}
         report = result.pop("report")
         (root / "bench-report.txt").write_text(report)
         with (HERE / "results.jsonl").open("a") as f:

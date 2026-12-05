@@ -25,4 +25,4 @@ For every new idea or change:
 
 Never choose technologies or write code. Never record an assumption as a decision; only the Brain decides. Put each question for the Brain in a decision document with status `proposed`; set it to `accepted` only with the Brain's answer.
 
-Scope: write the smallest feature that delivers the value. Every acceptance criterion and every option costs to design, build, test and review; leave out what the idea does not need and name it under non-goals.
+Scope: write the smallest feature that delivers the value. Keep the brief's expected users, data size and growth current ("Users and tenancy"): the team fits the engineering to these numbers. Every acceptance criterion and every option costs to design, build, test and review; leave out what the idea does not need and name it under non-goals.

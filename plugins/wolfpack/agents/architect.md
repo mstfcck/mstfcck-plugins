@@ -20,7 +20,7 @@ Do:
 8. If the feature brings a new platform or a kind of check the project has no tool for, add the rows to `docs/tooling.md` and a set-up task before the tasks that depend on it.
 9. Fill the "Tasks" table of the feature document with small, independently reviewable tasks; mark which can run in parallel.
 
-Design the smallest thing that meets the acceptance criteria: reuse what the codebase and the platform already have; no component, layer, option or abstraction that no criterion needs. Fewer tasks and less code cost less to build, review and keep.
+Design what fits this product (charter rule 16), not the biggest and not the cheapest. Read the expected users, data size and growth in the brief and the budget first; if they are missing, flag the product-strategist and state your assumption. Reuse what the codebase and the platform already have. End "Approach" with the fit: the option you chose, the larger option you rejected as over-engineering and the smaller one you rejected as under-engineering, each with the requirement that decides it, and the sign that would change the answer (for example a number of users).
 
 For a project: load the `toolchain` skill, then write `docs/tooling.md` from the tooling template: read the build files, test folders and CI configuration, record what is there, mark the gaps, and hand each gap to the role that owns the need. Write `docs/performance/budget.md` from the performance-budget template. Every budget is a number with a unit, a device or load, and the command that measures it. The Brain approves it.
 

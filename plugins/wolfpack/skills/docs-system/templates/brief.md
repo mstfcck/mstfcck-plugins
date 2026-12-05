@@ -24,6 +24,7 @@ max_lines: 150
 |---|---|---|---|---|---|
 
 ## Users and tenancy
+<Who has an account, single or multi tenant, and the expected number of users and size of data now and in one year. The engineering is fitted to these numbers.>
 
 ## Markets
 <The countries and regions where the product is offered to users, and from when. They decide which privacy laws apply; see docs/privacy/baseline.md.>

@@ -21,6 +21,7 @@ Give every item a status: Decided / Assumed / Unknown / N/A. Items marked (resea
 
 ## 4. Users and tenancy
 - No account, single user, profiles on one device, multi-user accounts, or multi-tenant (organizations)?
+- How many users and how much data, now and in one year? A rough number is enough. It decides what is well-engineered and what is over-engineering for this product.
 - Roles and permissions? Parental controls?
 - Sign-in method, account recovery, account deletion (required by some stores - research).
 

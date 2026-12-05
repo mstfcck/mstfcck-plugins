@@ -12,8 +12,8 @@ max_lines: 60
 <The situation and the forces at play.>
 
 ## Options
-| Option | For | Against |
-|---|---|---|
+| Option | Fit for this product (fits / over / under) and the requirement that says so | For | Against |
+|---|---|---|---|
 
 ## Decision
 <What was chosen. Who decided: the Brain, or the architect for technical choices.>

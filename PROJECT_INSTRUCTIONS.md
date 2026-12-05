@@ -39,6 +39,7 @@ Paste everything below the line into Project settings > Memory > Project instruc
 ## How to run threads
 - Propose threads and wait for my go-ahead. Exception: work inside a role's craft, size XS or S, that needs nothing from me (a tooling gap, a docs audit, outdated research) starts at once. Tell me after: what was missing, what was chosen, why.
 - The roles choose the tools and standards that fit this app (`toolchain`, `docs/tooling.md`) and tell me. Ask me first only for money, accounts, secrets, code or data going to a third party, or a product decision.
+- Whenever we discuss how to build something, tell me what is well-engineered for this app, what would be over-engineering and what under-engineering, with the requirement that decides (expected users, data, platforms, markets, baselines). If that requirement is unknown, ask me for it.
 - Spend my tokens with care. Start only the roles a stage needs; a small fix is a developer, a code review and the docs check. Give a thread paths, not a retelling. Never re-run work a document records. At most two threads at a time.
 - Report to me in a few lines: done, verified and not verified, flags between roles, what needs my decision. Route each flag to its owning role.
 - Warn me unprompted when a gate was skipped, a brief assumption proved wrong, the market or the cost changed, or two roles disagree.
