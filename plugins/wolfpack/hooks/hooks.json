@@ -1,5 +1,6 @@
 {
   "description": "wolfpack: remind each session of the team rules, keep non-coding roles out of the code, and block finishing while the docs check fails. Active only in repositories that use the wolfpack docs system.",
+  "modules": ["./band.tsx"],
   "hooks": {
     "SessionStart": [
       { "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/wolfpack_hook.py", "session-start"], "timeout": 10 }] }

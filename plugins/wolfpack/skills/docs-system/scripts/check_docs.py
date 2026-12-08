@@ -619,6 +619,33 @@ def feedback_report(root):
     return "\n".join(out) + "\n"
 
 
+def stats_report(root):
+    """Who worked on what and how many tokens it took, from the rows the hook wrote in .git/wolfpack/runs.jsonl."""
+    f = root / ".git" / "wolfpack" / "runs.jsonl"
+    rows = [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines() if l.strip()] if f.is_file() else []
+    if not rows:
+        return "No runs recorded in this checkout yet. The wolfpack hook records one row when an agent or a session stops.\n"
+    total = lambda r: r.get("in", 0) + r.get("cache_write", 0) + r.get("cache_read", 0) + r.get("out", 0)
+    num = lambda n: f"{n / 1e6:.2f}M" if n >= 1e6 else f"{n / 1e3:.0f}k" if n >= 1e3 else str(n)
+    out = ["# wolfpack statistics", "", f"Runs: {len(rows)}  ·  From {rows[0].get('date', '')} to {rows[-1].get('date', '')}  ·  Tokens: {num(sum(map(total, rows)))}", "",
+           "Tokens are counted from the session transcripts on this machine. `New input` is input that was not read from the cache; "
+           "`Cached` is input read from the cache, which costs about a tenth. For money, see `/cost` in the session.", ""]
+    for title, key in (("By role", "role"), ("By branch", "branch")):
+        groups = {}
+        for r in rows:
+            groups.setdefault(r.get(key) or "-", []).append(r)
+        out += [f"## {title}", f"| {key.capitalize()} | Runs | New input | Cached | Output | All | Agent time |", "|---|---|---|---|---|---|---|"]
+        for k, g in sorted(groups.items(), key=lambda kv: -sum(map(total, kv[1]))):
+            sec = sum(r.get("seconds", 0) for r in g)
+            out.append(f"| {k} | {len(g)} | {num(sum(r.get('in', 0) + r.get('cache_write', 0) for r in g))} | {num(sum(r.get('cache_read', 0) for r in g))} "
+                       f"| {num(sum(r.get('out', 0) for r in g))} | {num(sum(map(total, g)))} | {sec // 60}m {sec % 60}s |")
+        out.append("")
+    out += ["## Latest runs", "| Date | Role | Task | Branch | Model | All | Output | Time |", "|---|---|---|---|---|---|---|---|"]
+    out += [f"| {r.get('date', '')} | {r.get('role', '')} | {(r.get('task') or '-').replace('|', '/')} | {r.get('branch') or '-'} | {r.get('model', '')} "
+            f"| {num(total(r))} | {num(r.get('out', 0))} | {str(r['seconds']) + 's' if 'seconds' in r else '-'} |" for r in rows[-20:][::-1]]
+    return "\n".join(out) + "\n"
+
+
 def main(argv):
     flags = {a for a in argv if a.startswith("--")}
     paths = [a for a in argv if not a.startswith("--")]
@@ -627,6 +654,9 @@ def main(argv):
     root = Path(paths[0] if paths else ".").resolve()
     if "--feedback" in flags:
         print(feedback_report(root), end="")
+        return
+    if "--stats" in flags:
+        print(stats_report(root), end="")
         return
     if "--init" in flags:
         init(root, ci="--ci" in flags)

@@ -100,6 +100,57 @@ def outside_docs(root):
     return out
 
 
+def spent(path):
+    """Token totals of one transcript. One answer of the model can take several lines: count each message once."""
+    seen = {}
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            if '"usage"' not in line:
+                continue
+            try:
+                d = json.loads(line)
+            except ValueError:
+                continue
+            m = d.get("message") or {}
+            if d.get("type") == "assistant" and isinstance(m.get("usage"), dict):
+                seen[m.get("id") or d.get("uuid")] = (m.get("model") or "", m["usage"], d.get("timestamp") or "")
+    if not seen:
+        return None
+    keys = {"in": "input_tokens", "cache_write": "cache_creation_input_tokens", "cache_read": "cache_read_input_tokens", "out": "output_tokens"}
+    row = {k: sum(int(u.get(v) or 0) for _, u, _ in seen.values()) for k, v in keys.items()}
+    times = sorted(ts for _, _, ts in seen.values() if ts)
+    if len(times) > 1:
+        row["seconds"] = round((datetime.datetime.fromisoformat(times[-1].replace("Z", "+00:00"))
+                                - datetime.datetime.fromisoformat(times[0].replace("Z", "+00:00"))).total_seconds())
+    row["model"] = max({m for m, _, _ in seen.values()}, key=lambda m: sum(1 for x, _, _ in seen.values() if x == m))
+    return row
+
+
+def record(root, data, role):
+    """One row per agent run and one per lead session in .git/wolfpack/runs.jsonl: who worked, on what, how many tokens.
+    The hook counts; no model reads this, so it costs no tokens. `check_docs.py --stats` prints it."""
+    main_log, agent = data.get("transcript_path") or "", data.get("agent_id") or ""
+    path = Path(data.get("agent_transcript_path") or (Path(main_log).with_suffix("") / "subagents" / f"agent-{agent}.jsonl")) if agent else Path(main_log)
+    if not path.is_file():
+        return
+    row = spent(path)
+    if not row:
+        return
+    if not agent:
+        row.pop("seconds", None)  # a session's span is the Brain's time, not agent time
+    task = ""
+    meta = path.with_name(path.stem + ".meta.json")
+    if agent and meta.is_file():
+        task = str(json.loads(meta.read_text(encoding="utf-8")).get("description") or "")[:80]
+    branch = subprocess.run(["git", "-C", str(root), "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True, timeout=5).stdout.strip()
+    row = {"date": datetime.date.today().isoformat(), "session": data.get("session_id") or "", "agent": agent, "role": role or "lead",
+           "task": task, "branch": branch, "version": version(), **row}
+    f = state_dir(root) / "runs.jsonl"
+    old = [l for l in (f.read_text(encoding="utf-8").splitlines() if f.is_file() else [])
+           if not (f'"session": "{row["session"]}"' in l and f'"agent": "{agent}"' in l)]  # a resumed run replaces its row
+    f.write_text("\n".join(old[-5000:] + [json.dumps(row)]) + "\n", encoding="utf-8")
+
+
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else ""
     data = json.load(sys.stdin)
@@ -112,6 +163,11 @@ def main():
         return 0
     role = (data.get("agent_type") or "").split(":")[-1]
     snap = state_dir(root) / f"agent-{data.get('agent_id')}.json"
+    if mode == "stop":
+        try:
+            record(root, data, role)
+        except Exception as e:  # statistics never stop the work
+            log(root, f"record skipped: {e}")
     said = io.StringIO()
     with contextlib.redirect_stderr(said):
         code = act(mode, data, root, role, path, target, snap)
