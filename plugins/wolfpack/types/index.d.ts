@@ -3,6 +3,7 @@ export type BandAgent = {
   role: string
   task: string
   status: string
+  model: string
   tokens: number
   usd: number
   startedAt: number

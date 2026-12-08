@@ -15,8 +15,8 @@ const BAND = {
 } as const
 
 const AGENTS = [
-  { id: 'a1', role: 'developer', task: 'add the slug command', status: 'completed', tokens: 41000, usd: 0.12, startedAt: 0, endedAt: 65000 },
-  { id: 'a2', role: 'code-reviewer', task: 'review the branch', status: 'running', tokens: 1250000, usd: 0.4, startedAt: 0, endedAt: 0 },
+  { id: 'a1', role: 'developer', task: 'add the slug command', status: 'completed', model: 'sonnet-5-5', tokens: 41000, usd: 0.12, startedAt: 0, endedAt: 65000 },
+  { id: 'a2', role: 'code-reviewer', task: 'review the branch', status: 'running', model: 'opus-5-5', tokens: 1250000, usd: 0.4, startedAt: 0, endedAt: 0 },
 ]
 
 test('the band names each role, its task and what it used', async ($, on) => {
@@ -33,10 +33,10 @@ test('the band names each role, its task and what it used', async ($, on) => {
       'wolfpack  1 working, 1 done  ·  agents 1.29M tokens $0.52  ·  session $3.10',
     )
     expect((await ui.find({ type: 'Text', text: /code-reviewer/ }))?.text).toMatch(
-      /^works code-reviewer: review the branch {2}· {2}1\.25M tokens {2}· {2}\$0\.40 {2}· {2}1m 10s$/,
+      /^works code-reviewer \(opus-5-5\): review the branch {2}· {2}1\.25M tokens {2}· {2}\$0\.40 {2}· {2}1m 10s$/,
     )
     expect((await ui.find({ type: 'Text', text: /developer/ }))?.text).toBe(
-      'done developer: add the slug command  ·  41k tokens  ·  $0.12  ·  1m 5s',
+      'done developer (sonnet-5-5): add the slug command  ·  41k tokens  ·  $0.12  ·  1m 5s',
     )
     await ui.unmount()
   }

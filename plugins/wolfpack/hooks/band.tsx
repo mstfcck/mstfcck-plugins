@@ -44,6 +44,7 @@ export const merge = (old: BandAgent[], live: AgentInfo[], now: number): BandAge
       role: a.type.replace(/^wolfpack:/, ''),
       task: ((a.description || a.label).split('\n')[0] ?? '').slice(0, 60),
       status: a.status,
+      model: (a.model ?? before?.model ?? '').replace(/^claude-/, ''),
       tokens: Math.max(tokensOf(a), before?.tokens ?? 0),
       usd: Math.max(a.cost?.usd ?? 0, before?.usd ?? 0),
       startedAt: a.startTime,
@@ -163,7 +164,8 @@ export const register: Register = on => {
         <Text dimColor>{head}</Text>
         {rows.map(a => (
           <Text dimColor={Boolean(a.endedAt)}>
-            {a.endedAt ? (a.status === 'completed' ? 'done' : a.status) : 'works'} {a.role}: {a.task}
+            {a.endedAt ? (a.status === 'completed' ? 'done' : a.status) : 'works'} {a.role}
+            {a.model ? ` (${a.model})` : ''}: {a.task}
             {'  ·  '}
             {count(a.tokens)} tokens{'  ·  '}
             {money(a.usd)}

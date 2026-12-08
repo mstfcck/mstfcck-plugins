@@ -42,7 +42,7 @@ Read this when you need the full layout, the checker's options or the list of ga
 - A new review of the same feature is a new document in a new date folder. The latest one counts.
 - `docs/index.md` and each area's `index.md` are generated. Never edit them by hand.
 - `docs/wolfpack/feedback/` holds feedback about wolfpack itself, per `self-assessment`. `python3 docs/_tools/check_docs.py --feedback` prints the open entries and the hook's blocks as one report.
-- `python3 docs/_tools/check_docs.py --stats` prints who worked on what and how many tokens it took: by role, by branch and for the latest runs. The hook records the rows in `.git/wolfpack/runs.jsonl` when an agent or a session stops; they stay on this machine and are never committed.
+- `python3 docs/_tools/check_docs.py --stats` prints who worked on what and how many tokens it took: by role, by model, by branch and for the latest runs. The hook records the rows in `.git/wolfpack/runs.jsonl` when an agent or a session stops; they stay on this machine and are never committed.
 - `docs/memory.md` holds the Brain's standing decisions: who the Brain is, where this project overrides the wolfpack standard, standing instructions and permissions. `--init` creates it. The plugin's hooks give its text to every session and subagent. `team-charter` rule 12 says when to add a row.
 - `docs/_templates/` holds the templates and `docs/_tools/check_docs.py` the checker. Both are installed from this skill.
 

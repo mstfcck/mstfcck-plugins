@@ -630,7 +630,7 @@ def stats_report(root):
     out = ["# wolfpack statistics", "", f"Runs: {len(rows)}  ·  From {rows[0].get('date', '')} to {rows[-1].get('date', '')}  ·  Tokens: {num(sum(map(total, rows)))}", "",
            "Tokens are counted from the session transcripts on this machine. `New input` is input that was not read from the cache; "
            "`Cached` is input read from the cache, which costs about a tenth. For money, see `/cost` in the session.", ""]
-    for title, key in (("By role", "role"), ("By branch", "branch")):
+    for title, key in (("By role", "role"), ("By model", "model"), ("By branch", "branch")):
         groups = {}
         for r in rows:
             groups.setdefault(r.get(key) or "-", []).append(r)
