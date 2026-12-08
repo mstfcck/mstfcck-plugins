@@ -12,6 +12,7 @@ const agents = atom({ plugin: 'wolfpack', key: 'agents' } as const, [])
 const isHidden = atom({ plugin: 'wolfpack', key: 'isHidden' } as const, false)
 const lead = atom({ plugin: 'wolfpack', key: 'lead' } as const, { model: '', usd: 0, context: 0 })
 const board = atom({ plugin: 'wolfpack', key: 'board' } as const, null)
+const version = atom({ plugin: 'wolfpack', key: 'version' } as const, '')
 
 const COMMAND = 'wolfpack-band'
 const RUNNING = ['pending', 'running', 'waiting']
@@ -114,9 +115,12 @@ async function refresh($: EngineInterface, withBoard: boolean): Promise<void> {
       const file = `${root}/docs/status.md`
       let found: BandBoard = null
 
+      const manifest = await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`).catch(() => '{}')
+      const release = String(JSON.parse(manifest).version ?? '')
+      await update($, version, () => release)
+
       if (await $.fs.exists(file)) {
-        const manifest = await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`).catch(() => '{}')
-        found = parseBoard(await $.fs.read(file), String(JSON.parse(manifest).version ?? ''))
+        found = parseBoard(await $.fs.read(file), release)
       }
 
       await update($, board, () => found)
@@ -179,19 +183,19 @@ export const register: Register = on => {
     const list = await read($, agents)
     const state = await read($, board)
 
-    // Nothing of wolfpack here: no docs system in the repository and no agent in the session.
-    if (e.props.hasSurvey || (state === null && list.length === 0) || (await read($, isHidden))) {
+    if (e.props.hasSurvey || (await read($, isHidden))) {
       return next(e)
     }
 
     const { Box, Text } = $.ui.resolve(e)
     const now = await $.clock.now()
     const self = await read($, lead)
+    const release = await read($, version)
     const running = list.filter(a => !a.endedAt)
     const usd = list.reduce((n, a) => n + a.usd, 0)
 
     const head = [
-      `wolfpack${state?.version ? ` ${state.version}` : ''}`,
+      `wolfpack${release ? ` ${release}` : ''}`,
       ...(state
         ? [
             `waits for you: ${state.waiting}`,
@@ -199,7 +203,7 @@ export const register: Register = on => {
             `tools not ready: ${state.tools}`,
             `feedback: ${state.feedback}`,
           ]
-        : ['no docs system in this repository']),
+        : ['no docs system in this folder']),
     ].join(SEP)
     const leadRow =
       `lead${self.model ? ` (${self.model})` : ''}` +
@@ -210,6 +214,17 @@ export const register: Register = on => {
       `agents${SEP}${running.length} working, ${list.length - running.length} done` +
       SEP +
       `${count(list.reduce((n, a) => n + a.tokens, 0))} tokens${SEP}${money(usd)}`
+
+    // No docs system and no agent: one line, so the Brain sees that wolfpack is loaded and what the session costs.
+    if (state === null && list.length === 0) {
+      return (
+        <Text dimColor>
+          {head}
+          {SEP}
+          {leadRow}
+        </Text>
+      )
+    }
 
     if (e.props.isCollapsed) {
       return (

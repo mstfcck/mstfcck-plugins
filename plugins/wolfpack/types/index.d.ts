@@ -25,6 +25,6 @@ export type BandBoard = {
 
 declare module 'claude-code' {
   interface PluginState {
-    wolfpack: { agents: BandAgent[]; isHidden: boolean; lead: BandLead; board: BandBoard }
+    wolfpack: { agents: BandAgent[]; isHidden: boolean; version: string; lead: BandLead; board: BandBoard }
   }
 }

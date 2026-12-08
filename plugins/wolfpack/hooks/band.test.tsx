@@ -19,6 +19,7 @@ const AGENTS = [
   { id: 'a2', role: 'code-reviewer', task: 'review the branch', status: 'running', model: 'opus-5-5', tokens: 1250000, usd: 0.4, startedAt: 0, endedAt: 0 },
 ]
 const LEAD = { model: 'fable-5-2', usd: 2.58, context: 41.2 }
+const VERSION = '0.20.0'
 const BOARD = {
   version: '0.20.0',
   waiting: 2,
@@ -60,7 +61,7 @@ None.
 test('the band shows the board, the lead and each agent with its model', async ($, on) => {
   on('state.get', (_, e) => ({
     value: {
-      value: e.key === 'agents' ? AGENTS : e.key === 'lead' ? LEAD : e.key === 'board' ? BOARD : false,
+      value: e.key === 'agents' ? AGENTS : e.key === 'lead' ? LEAD : e.key === 'board' ? BOARD : e.key === 'version' ? VERSION : false,
       version: 1,
     },
   }))
@@ -112,15 +113,15 @@ test('a session start reads the board, the lead model and the cost', async ($, o
   await ui.unmount()
 })
 
-test('with no docs system and no agent the band draws nothing of its own', async ($, on) => {
-  on('ui.render', ($, e) => {
-    const { Text } = $.ui.resolve(e)
+test('with no docs system and no agent the band is one line', async ($, on) => {
+  on('clock.now', () => ({ value: 1000 }))
 
-    return <Text>engine</Text>
-  })
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await $.ui.mount({ ...BAND, surface })
 
-  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-
-  expect((await ui.find({ type: 'Text' }))?.text).toBe('engine')
-  await ui.unmount()
+    expect((await ui.find({ type: 'Text', text: /^wolfpack/ }))?.text).toBe(
+      'wolfpack  ·  no docs system in this folder  ·  lead  ·  $0.00',
+    )
+    await ui.unmount()
+  }
 })
