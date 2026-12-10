@@ -31,7 +31,7 @@ Verdict: <Go | Go with changes | Needs research | No-go>
 - Out:
 
 ## Acceptance criteria
-- [ ] Given <state>, when <action>, then <result>.
+- [ ] AC-1: Given <state>, when <action>, then <result>.
 
 ## Open questions
 | Question | Recommended answer | Status |

@@ -246,6 +246,11 @@ def gates(found):
                 need.append(f"the latest code-review '{name}' approved")
             if latest("qa-report", name)[1] != "passed":
                 need.append(f"the latest qa-report '{name}' passed")
+            # Every criterion that has an id is checked by name. A feature written before the ids has none and is left alone.
+            ids = lambda text: set(re.findall(r"\bAC-\d+\b", text))
+            unchecked = ids(section(body, "Acceptance criteria")) - ids(section(latest("qa-report", name)[2], "Results"))
+            if unchecked:
+                need.append(f"a row in the 'Results' section of qa-report '{name}' for {', '.join(sorted(unchecked, key=lambda i: int(i[3:])))}")
             if ui and sum(l.startswith("|") for l in section(latest("design-review", name)[2], "Accessibility (WCAG 2.2)").splitlines()) < 3:
                 need.append(f"criterion rows in the 'Accessibility (WCAG 2.2)' section of design-review '{name}' (or 'ui: no')")
             if sec and latest("security-review", name)[1] != "approved":
@@ -559,6 +564,8 @@ def selftest():
         check("measurements in the 'Performance' section of qa-report")
         qa = root / "docs/verification/qa/20261203/sample-feature.md"
         qa.write_text(qa.read_text().replace("## Manual steps", "| 1 | 200 ms | 140 ms | k6, local | pass |\n\n## Manual steps"))
+        check("a row in the 'Results' section of qa-report 'sample-feature' for AC-1")
+        qa.write_text(qa.read_text().replace("## Performance", "| AC-1 | web / en | test | pass | x |\n\n## Performance"))
         check()
 
         def tool(status, updated):

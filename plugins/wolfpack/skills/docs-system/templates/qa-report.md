@@ -13,7 +13,7 @@ max_lines: 80
 <Passed: no row fails, and every row this environment can run was run. "Not verifiable" rows with manual steps for the Brain do not block. Failed: a row fails. Incomplete: a row that this environment can run was not run.>
 
 ## Results
-| Criterion | Platform / locale | How checked | Result (pass / fail / not verifiable) | Evidence |
+| Criterion (AC-n) | Platform / locale | How checked | Result (pass / fail / not verifiable) | Evidence |
 |---|---|---|---|---|
 
 ## Performance

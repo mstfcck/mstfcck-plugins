@@ -71,7 +71,7 @@ Stage-gate errors (a feature's `status` must be backed by documents):
 | `building` and later, with `security: required` | an `approved` security baseline; the tech design's "Security" section filled |
 | `building` and later, with `privacy: required` | an `approved` privacy baseline; the tech design's "Privacy" section filled |
 | `building` and later, with `performance: required` | an `approved` performance budget; the tech design's "Performance" section filled |
-| `shipped` | the latest code review `approved` and the latest QA report `passed`; unless `ui: no`, criterion rows in the design review's "Accessibility (WCAG 2.2)" section; with `security: required`, the latest security review `approved`; with `privacy: required`, the latest privacy review `approved`; with `performance: required`, measurement rows in the QA report's "Performance" section |
+| `shipped` | the latest code review `approved` and the latest QA report `passed`; a row in the QA report's "Results" section for each criterion id (`AC-1`, `AC-2`, ...) of the feature; unless `ui: no`, criterion rows in the design review's "Accessibility (WCAG 2.2)" section; with `security: required`, the latest security review `approved`; with `privacy: required`, the latest privacy review `approved`; with `performance: required`, measurement rows in the QA report's "Performance" section |
 
 - A "No-go" that the Brain overrides: write `Verdict: No-go, overridden by the Brain` and link the decision document.
 - Warnings do not fail the check: sentences over 25 words (shorten them); an estimate in people or time; an approved privacy baseline not updated for more than 183 days (re-check the laws).

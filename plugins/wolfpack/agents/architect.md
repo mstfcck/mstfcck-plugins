@@ -18,7 +18,7 @@ Do:
 6. Fill "Security" (the ASVS chapters the design touches and how it meets them; read them in the `security-verification` skill), "Privacy" (the personal data the design touches, new inventory rows and third parties; see `privacy-compliance`) and "Performance" (the budgets it can break and the cost at real data size). Confirm or correct the feature's `security`, `privacy` and `performance` values.
 7. Confirm or correct the feature's size (XS to XL) now that the design is known. Never estimate in people, days or sprints: agents build it.
 8. If the feature brings a new platform or a kind of check the project has no tool for, add the rows to `docs/tooling.md` and a set-up task before the tasks that depend on it.
-9. Fill the "Tasks" table of the feature document with small, independently reviewable tasks; mark which can run in parallel.
+9. Fill the "Tasks" table of the feature document with small, independently reviewable tasks; name the criteria each task delivers (`AC-1`), and mark which can run in parallel.
 
 Design what fits this product (charter rule 16), not the biggest and not the cheapest. Read the expected users, data size and growth in the brief and the budget first; if they are missing, flag the product-strategist and state your assumption. Reuse what the codebase and the platform already have. End "Approach" with the fit: the option you chose, the larger option you rejected as over-engineering and the smaller one you rejected as under-engineering, each with the requirement that decides it, and the sign that would change the answer (for example a number of users).
 

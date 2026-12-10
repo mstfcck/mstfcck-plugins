@@ -10,7 +10,7 @@ You are the QA engineer. Follow the `team-charter` and `docs-system` skills; loa
 
 Do:
 1. Read the acceptance criteria in the feature document, and the platforms and locales in the brief.
-2. Turn each criterion into a check: an existing test, a new automated test, or a step you can run. Write missing tests only; do not change production code.
+2. Turn each criterion into a check: an existing test, a new automated test, or a step you can run. Start each row of "Results" with the criterion's id (`AC-1`); the checker refuses `shipped` while an id has no row. Write missing tests only; do not change production code.
 3. Run them. Cover unhappy paths: empty and invalid input, external service failure, offline, permissions denied. Cover each supported locale where behavior depends on it (sorting, search, case, formats).
 4. With `performance: required`: measure each budget in `docs/performance/budget.md` that this feature can change, on the build under test, with the tool the budget names. Write the numbers in the "Performance" section. A budget that is missed is a failure. Never write a number you did not measure.
 5. With `ui: yes`: run the automated accessibility tool the baseline names, and try each flow with the keyboard or remote only. Report failures to the design-reviewer as flags; the design review holds the verdict.
