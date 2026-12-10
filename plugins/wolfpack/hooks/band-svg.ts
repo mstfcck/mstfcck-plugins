@@ -61,8 +61,8 @@ export function tilesSvg(tiles: Tile[]): string {
 /** A table: a heading row, a line under it and one row for each cell. */
 export function tableSvg(columns: Column[]): string {
   const rows = columns[0]?.cells.length ?? 0
-  const head = 30
-  const pitch = 26
+  const head = 28
+  const pitch = 24
   const height = head + rows * pitch + 4
   // A column is as wide as its longest text. The wide column takes what the others leave.
   const natural = columns.map(c => Math.max(c.label.length, ...c.cells.map(x => x.length)) * 7.2 + 24)
@@ -74,11 +74,11 @@ export function tableSvg(columns: Column[]): string {
   columns.forEach((c, i) => {
     const room = (widths[i] ?? 0) - 20
 
-    body += `<text x="${Math.round(x)}" y="20">${esc(fit(c.label, room, 6.4))}</text>`
+    body += `<text x="${Math.round(x)}" y="18">${esc(fit(c.label, room, 6.4))}</text>`
     c.cells.forEach((cell, row) => {
       const tone = c.tones?.[row]
 
-      body += `<text class="c${tone ? ` ${tone}` : ''}" x="${Math.round(x)}" y="${head + row * pitch + 18}">${esc(fit(cell, room, 6.8))}</text>`
+      body += `<text class="c${tone ? ` ${tone}` : ''}" x="${Math.round(x)}" y="${head + row * pitch + 17}">${esc(fit(cell, room, 6.8))}</text>`
     })
     x += widths[i] ?? 0
   })

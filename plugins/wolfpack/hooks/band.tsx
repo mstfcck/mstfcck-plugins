@@ -416,7 +416,7 @@ export const register: Register = on => {
         agentPage.total === 0 ? (
           <Text dimColor>No agent has run in this session.</Text>
         ) : (
-          <Box flexDirection="column">
+          <Box flexDirection="column" gap={Svg ? 1 : 0}>
             {table(agentTable)}
             {foot(agentPage, [])}
           </Box>
@@ -425,7 +425,7 @@ export const register: Register = on => {
         featurePage.total === 0 ? (
           <Text dimColor>No feature is in work.</Text>
         ) : (
-          <Box flexDirection="column">
+          <Box flexDirection="column" gap={Svg ? 1 : 0}>
             {table(featureTable)}
             {foot(featurePage, featurePage.rows.map(f => ({ title: f.name, path: f.path })))}
           </Box>
@@ -437,13 +437,11 @@ export const register: Register = on => {
             {issue}
           </Box>
         ) : (
-          <Box flexDirection="column">
+          <Box flexDirection="column" gap={Svg ? 1 : 0}>
             {table(feedbackTable)}
-            <Box borderStyle="round" borderColor="warning" paddingX={1}>
-              <Text bold color="warning">
-                ⚠ An AI wrote these. Before you send, open each entry: no code, file names, data or secrets of your project.
-              </Text>
-            </Box>
+            <Text bold color="warning">
+              ⚠ An AI wrote these. Before you send, open each entry: no code, file names, data or secrets of your project.
+            </Text>
             {foot(
               entryPage,
               entryPage.rows.map(x => ({ title: x.title, path: x.path })),
