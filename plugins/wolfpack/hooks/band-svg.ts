@@ -65,7 +65,7 @@ export function tableSvg(columns: Column[]): string {
   const pitch = 26
   const height = head + rows * pitch + 4
   // A column is as wide as its longest text. The wide column takes what the others leave.
-  const natural = columns.map(c => Math.max(c.label.length, ...c.cells.map(x => x.length)) * 7.2 + 28)
+  const natural = columns.map(c => Math.max(c.label.length, ...c.cells.map(x => x.length)) * 7.2 + 24)
   const fixed = natural.reduce((n, w, i) => (columns[i]?.isWide ? n : n + w), 0)
   const widths = natural.map((w, i) => (columns[i]?.isWide ? Math.max(80, WIDTH - fixed) : w))
   let body = line('d', 0, 0.5, WIDTH, 0.5) + line('d', 0, head + 0.5, WIDTH, head + 0.5)
@@ -78,7 +78,7 @@ export function tableSvg(columns: Column[]): string {
     c.cells.forEach((cell, row) => {
       const tone = c.tones?.[row]
 
-      body += `<text class="c${tone ? ` ${tone}` : ''}" x="${Math.round(x)}" y="${head + row * pitch + 18}">${esc(fit(cell, room, 7.2))}</text>`
+      body += `<text class="c${tone ? ` ${tone}` : ''}" x="${Math.round(x)}" y="${head + row * pitch + 18}">${esc(fit(cell, room, 6.8))}</text>`
     })
     x += widths[i] ?? 0
   })
@@ -87,25 +87,4 @@ export function tableSvg(columns: Column[]): string {
   }
 
   return svg(height, body)
-}
-
-/** The width of each column of a strip: its longest text, so that every row's strip has the same columns. */
-export const stripWidths = (columns: Column[]) =>
-  columns.map(c => Math.round(Math.max(c.label.length * 6.4, ...c.cells.map(x => x.length * 7.2)) + 28))
-
-/**
- * One row of the columns at the right of a list, each text ending at the right edge of its column.
- * The first column of such a list is a button, which a drawing cannot hold; the strip is the rest of the row.
- */
-export function stripSvg(texts: string[], widths: number[], isHeading: boolean): string {
-  const width = widths.reduce((n, w) => n + w, 0)
-  let right = 0
-  let body = ''
-
-  texts.forEach((text, i) => {
-    right += widths[i] ?? 0
-    body += `<text${isHeading ? '' : ' class="c"'} text-anchor="end" x="${right}" y="16">${esc(text)}</text>`
-  })
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="24" viewBox="0 0 ${width} 24"><style>${STYLE}</style>${body}</svg>`
 }

@@ -63,7 +63,7 @@ None.
 - Open issues: 1
 `
 
-const stateOf = (view: { tab: string; isCompact: boolean; isAll?: boolean }) => (_: unknown, e: { key: string }) => ({
+const stateOf = (view: { tab: string; isCompact: boolean; page?: number }) => (_: unknown, e: { key: string }) => ({
   value: {
     value:
       e.key === 'agents' ? AGENTS : e.key === 'lead' ? LEAD : e.key === 'board' ? BOARD : e.key === 'version' ? VERSION : e.key === 'view' ? view : false,
@@ -134,28 +134,32 @@ test('the agents tab is a table, the working agent first', async ($, on) => {
   await ui.unmount()
 })
 
-test('the features tab lists the features, the one in work first, each a button, with the rest behind Show all', async ($, on) => {
-  let isAll = false
-  on('state.get', (_, e) => stateOf({ tab: 'features', isCompact: false, isAll })(_, e))
+test('the features tab is a page of the list, the feature in work first, with a button for each row and for the next page', async ($, on) => {
+  let page = 0
+  on('state.get', (_, e) => stateOf({ tab: 'features', isCompact: false, page })(_, e))
   on('clock.now', () => ({ value: 70000 }))
 
   const mounted = async () => {
     const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-    const found = { all: await texts(ui), rows: (await ui.findAll({ type: 'Button' })).filter(x => x.key?.startsWith('open-')).map(x => x.props.label), more: (await ui.find({ type: 'Button', key: 'all' }))?.props.label }
+    const all = await texts(ui)
+    const found = { all, opens: (await ui.findAll({ type: 'Button' })).filter(x => x.key?.startsWith('open-')).map(x => x.props.label) }
     await ui.unmount()
 
     return found
   }
 
-  const some = await mounted()
-  expect(some.all.slice(2, 7)).toEqual(['Feature', 'Status', 'Size', 'building', 'M'])
-  expect(some.rows).toEqual(['export-csv', 'idea-0', 'idea-1', 'idea-2'])
-  expect(some.more).toBe('+4 more  ·  Show all 8')
+  const one = await mounted()
+  expect(from(one.all, '#', 4)).toEqual(['#', '1', '2', '3'])
+  expect(from(one.all, 'Feature', 4)).toEqual(['Feature', 'export-csv', 'idea-0', 'idea-1'])
+  expect(from(one.all, 'Status', 2)).toEqual(['Status', 'building'])
+  expect(one.all).toContain('1–3 of 8')
+  expect(one.opens).toEqual(['1', '2', '3'])
 
-  isAll = true
-  const every = await mounted()
-  expect(every.rows).toHaveLength(8)
-  expect(every.more).toBe('Show fewer')
+  page = 2
+  const three = await mounted()
+  expect(from(three.all, 'Feature', 3)).toEqual(['Feature', 'idea-5', 'idea-6'])
+  expect(three.all).toContain('7–8 of 8')
+  expect(three.opens).toEqual(['7', '8'])
 })
 
 // A started session in /repo: the board comes from STATUS, the lead from the session, and no agent has run.
@@ -193,9 +197,10 @@ test('the feedback tab lists the open entries, copies the report and links to th
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   const all = await texts(ui)
 
-  expect(all.slice(2, 9)).toEqual(['Entry', 'Kind', 'Severity', 'Created', 'check-wrong', 'medium', '2026-12-03'])
-  expect((await ui.find({ type: 'Button', key: 'open-0' }))?.props.label).toBe('The hook blocked a docs-only role wrongly')
-  expect(all).toContain('⚠ Read every entry before you send it')
+  expect(from(all, 'Entry', 2)).toEqual(['Entry', 'The hook blocked a docs-only role wrongly'])
+  expect(from(all, 'Kind', 2)).toEqual(['Kind', 'check-wrong'])
+  expect((await ui.find({ type: 'Button', key: 'open-1' }))?.props.label).toBe('1')
+  expect(all.some(x => x?.startsWith('⚠ An AI wrote these.'))).toBe(true)
   expect((await ui.find({ type: 'Button', key: 'feedback' }))?.props.label).toBe('Feedback 1')
   expect((await ui.findAll({ type: 'Link' }))[1]?.props.href).toBe(
     'https://github.com/mstfcck/mstfcck-plugins/issues/new?title=wolfpack%200.20.0%20feedback',
@@ -235,7 +240,7 @@ test('a session start reads the board, the lead model and the cost', async ($, o
   expect(from(all, 'tools not ready', 2)[1]).toBe('1')
   expect(from(all, 'lead', 3)).toEqual(['lead', '$1.50', 'fable-5-2  ·  12% context'])
   await ui.press({ key: 'features' })
-  await ui.press({ key: 'open-note-search' })
+  await ui.press({ key: 'open-1' })
   expect(opened).toEqual(['wolfpack-document: note-search'])
   await ui.unmount()
 })

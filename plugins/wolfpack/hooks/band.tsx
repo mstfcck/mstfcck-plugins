@@ -7,7 +7,7 @@ import { atom, read, update } from 'claude-code'
 import type { AgentInfo, EngineInterface, Register } from 'claude-code'
 
 import type { BandAgent, BandBoard, BandView } from '../types'
-import { stripSvg, stripWidths, tableSvg, tilesSvg } from './band-svg'
+import { tableSvg, tilesSvg } from './band-svg'
 import type { Column, Tile, Tone } from './band-svg'
 
 const agents = atom({ plugin: 'wolfpack', key: 'agents' } as const, [])
@@ -15,7 +15,7 @@ const isHidden = atom({ plugin: 'wolfpack', key: 'isHidden' } as const, false)
 const lead = atom({ plugin: 'wolfpack', key: 'lead' } as const, { model: '', usd: 0, context: 0 })
 const board = atom({ plugin: 'wolfpack', key: 'board' } as const, null)
 const version = atom({ plugin: 'wolfpack', key: 'version' } as const, '')
-const view = atom({ plugin: 'wolfpack', key: 'view' } as const, { tab: 'board', isCompact: false, isAll: false })
+const view = atom({ plugin: 'wolfpack', key: 'view' } as const, { tab: 'board', isCompact: false, page: 0 })
 // The document the Brain opened from a list, shown in a pane.
 const doc = atom({ plugin: 'wolfpack', key: 'doc' } as const, null)
 
@@ -214,7 +214,7 @@ export const register: Register = on => {
     const now = await $.clock.now()
     const self = await read($, lead)
     const release = await read($, version)
-    const look: BandView = (await read($, view)) || { tab: 'board', isCompact: false, isAll: false }
+    const look: BandView = (await read($, view)) || { tab: 'board', isCompact: false, page: 0 }
     const running = list.filter(a => !a.endedAt)
     const usd = list.reduce((n, a) => n + a.usd, 0)
     const features = [...(state?.features ?? [])].sort((a, b) => stage(a.status) - stage(b.status))
@@ -292,10 +292,20 @@ export const register: Register = on => {
       },
     ]
 
-    // The header, the line and the table's heading take rows; the table's rows take what is left, six at most.
-    // "Show all" lifts the limit: a band taller than its room scrolls.
-    const room = look.isAll ? 200 : Math.max(1, Math.min(6, e.props.maxRows - 4))
-    const shown = [...running, ...list.filter(a => a.endedAt).reverse()].slice(0, room)
+    // The band has a fixed height. A table shows one page of rows that fits it; Prev and Next turn the page.
+    // The feedback tab also holds the warning, so its page is shorter.
+    const fits = look.tab === 'feedback' ? 3 : 5
+    const size = e.surface === 'terminal' ? Math.max(1, Math.min(fits, e.props.maxRows - (look.tab === 'feedback' ? 8 : 5))) : fits
+    const pageOf = <T,>(all: T[]) => {
+      const last = Math.max(0, Math.ceil(all.length / size) - 1)
+      const page = Math.min(Math.max(0, look.page || 0), last)
+
+      return { rows: all.slice(page * size, page * size + size), first: page * size, page, last, total: all.length }
+    }
+    const numbers = (first: number, n: number) => Array.from({ length: n }, (_, i) => String(first + i + 1))
+
+    const agentPage = pageOf([...running, ...list.filter(a => a.endedAt).reverse()])
+    const shown = agentPage.rows
     const agentTable: Column[] = [
       {
         key: 'state',
@@ -310,9 +320,21 @@ export const register: Register = on => {
       { key: 'cost', label: 'Cost', cells: shown.map(a => money(a.usd)) },
       { key: 'time', label: 'Time', cells: shown.map(a => span((a.endedAt || now) - a.startedAt)) },
     ]
-    const featureRows = features.slice(0, room)
-    const entries = state?.entries ?? []
-    const entryRows = entries.slice(0, room)
+    const featurePage = pageOf(features)
+    const featureTable: Column[] = [
+      { key: 'n', label: '#', cells: numbers(featurePage.first, featurePage.rows.length) },
+      { key: 'feature', label: 'Feature', cells: featurePage.rows.map(f => f.name), isWide: true },
+      { key: 'status', label: 'Status', cells: featurePage.rows.map(f => f.status) },
+      { key: 'size', label: 'Size', cells: featurePage.rows.map(f => f.size) },
+    ]
+    const entryPage = pageOf(state?.entries ?? [])
+    const feedbackTable: Column[] = [
+      { key: 'n', label: '#', cells: numbers(entryPage.first, entryPage.rows.length) },
+      { key: 'entry', label: 'Entry', cells: entryPage.rows.map(x => x.title), isWide: true },
+      { key: 'kind', label: 'Kind', cells: entryPage.rows.map(x => x.kind) },
+      { key: 'severity', label: 'Severity', cells: entryPage.rows.map(x => x.severity || '-') },
+      { key: 'created', label: 'Created', cells: entryPage.rows.map(x => x.created) },
+    ]
 
     // A graphical surface has a proportional font: text columns do not line up there, so the tiles and tables are drawings.
     const { Svg } = e.surface === 'desktop' ? $.ui.resolve(e) : { Svg: undefined }
@@ -321,41 +343,24 @@ export const register: Register = on => {
         {'─'.repeat(e.props.bodyColumns)}
       </Text>
     )
-    // Under a table that leaves rows out: one press shows them all, the next goes back.
-    const more = (rows: number, total: number) =>
-      (total > rows || (look.isAll && total > 6)) && (
-        <Box flexDirection="row">
-          <Button
-            key="all"
-            plain
-            dimColor
-            label={look.isAll ? 'Show fewer' : `+${total - rows} more  ·  Show all ${total}`}
-            onPress={() => update($, view, old => ({ ...old, isAll: !old.isAll }))}
-          />
-        </Box>
-      )
-    const table = (columns: Column[], rows: number, total: number, empty: string) =>
-      rows === 0 ? (
-        <Text dimColor>{empty}</Text>
+    const table = (columns: Column[]) =>
+      Svg ? (
+        <Svg
+          source={tableSvg(columns)}
+          alt={Array.from({ length: columns[0]?.cells.length ?? 0 }, (_, row) => columns.map(c => c.cells[row]).join(' ')).join('; ')}
+        />
       ) : (
-        <Box flexDirection="column">
-          {Svg ? (
-            <Svg source={tableSvg(columns)} alt={Array.from({ length: rows }, (_, row) => columns.map(c => c.cells[row]).join(' ')).join('; ')} />
-          ) : (
-            <Box flexDirection="row" gap={3}>
-              {columns.map(c => (
-                <Box key={c.key} flexDirection="column">
-                  <Text dimColor>{c.label}</Text>
-                  {c.cells.map((cell, i) => (
-                    <Text color={c.tones?.[i]} wrap="truncate-end">
-                      {cell}
-                    </Text>
-                  ))}
-                </Box>
+        <Box flexDirection="row" gap={3}>
+          {columns.map(c => (
+            <Box key={c.key} flexDirection="column">
+              <Text dimColor>{c.label}</Text>
+              {c.cells.map((cell, i) => (
+                <Text color={c.tones?.[i]} wrap="truncate-end">
+                  {cell}
+                </Text>
               ))}
             </Box>
-          )}
-          {more(rows, total)}
+          ))}
         </Box>
       )
 
@@ -369,42 +374,26 @@ export const register: Register = on => {
         $.ui.toast(`wolfpack: this surface shows no pane. The document is docs/${path}`)
       }
     }
-    // A list: each row is a button that opens its document, then the other columns at the right, each ending at the same edge.
-    const listOf = (first: string, items: { key: string; title: string; path: string }[], right: Column[], total: number, empty: string) => {
-      const widths = stripWidths(right)
-      const strip = (texts: string[], isHeading: boolean) =>
-        Svg ? (
-          <Svg source={stripSvg(texts, widths, isHeading)} alt={texts.join(' ')} />
-        ) : (
-          <Box flexDirection="row" gap={2}>
-            {texts.map((text, i) => (
-              <Box width={Math.max(...[right[i]?.label ?? '', ...(right[i]?.cells ?? [])].map(x => x.length))} justifyContent="flex-end">
-                <Text dimColor={isHeading}>{text}</Text>
-              </Box>
-            ))}
-          </Box>
-        )
-
-      return items.length === 0 ? (
-        <Text dimColor>{empty}</Text>
-      ) : (
-        <Box flexDirection="column">
-          <Box flexDirection="row" alignItems="center">
-            <Text dimColor>{first}</Text>
-            <Box flexGrow={1} />
-            {strip(right.map(c => c.label), true)}
-          </Box>
-          {items.map((item, row) => (
-            <Box key={`row-${item.key}`} flexDirection="row" alignItems="center">
-              <Button key={`open-${item.key}`} plain label={item.title} onPress={() => open(item.title, item.path)} />
-              <Box flexGrow={1} />
-              {strip(right.map(c => c.cells[row] ?? ''), false)}
-            </Box>
-          ))}
-          {more(items.length, total)}
-        </Box>
-      )
-    }
+    const turn = (by: number) => update($, view, old => ({ ...old, page: Math.max(0, (old.page || 0) + by) }))
+    // The row under a table. A drawing takes no press, so a row's document opens from the button with the row's number.
+    // Then come the tab's own actions, and at the right where the page is in the list and the two buttons that turn it.
+    const foot = (
+      at: { rows: unknown[]; first: number; page: number; last: number; total: number },
+      docs: { title: string; path: string }[],
+      actions: ReturnType<typeof table>[] = [],
+    ) => (
+      <Box flexDirection="row" alignItems="center" gap={1}>
+        {docs.length > 0 && <Text dimColor>Open</Text>}
+        {docs.map((d, i) => (
+          <Button key={`open-${at.first + i + 1}`} label={String(at.first + i + 1)} onPress={() => open(d.title, d.path)} />
+        ))}
+        {actions}
+        <Box flexGrow={1} />
+        <Text dimColor>{`${at.first + 1}–${at.first + at.rows.length} of ${at.total}`}</Text>
+        {at.last > 0 && <Button key="prev" plain dimColor={at.page === 0} label="‹ Prev" onPress={() => turn(-1)} />}
+        {at.last > 0 && <Button key="next" plain dimColor={at.page === at.last} label="Next ›" onPress={() => (at.page < at.last ? turn(1) : undefined)} />}
+      </Box>
+    )
     // The report is the text of every open entry. The Brain reads it in the issue form before it is sent: nothing is posted from here.
     const copyReport = async () => {
       const root = (await $.session.repo().catch(() => null))?.root ?? (await $.session.cwd())
@@ -418,53 +407,50 @@ export const register: Register = on => {
         return
       }
       const done = await $.ui.copy({ text: report.stdout, surface: e.surface })
-      $.ui.toast(done.isCopied ? 'Feedback report copied. Read it before you send it.' : `Copy failed: ${done.reason}`)
+      $.ui.toast(done.isCopied ? 'Feedback report copied. Read it, then paste it into the issue.' : `Copy failed: ${done.reason}`)
     }
+    const issue = <Link href={`${ISSUES}?title=${encodeURIComponent(`wolfpack ${release} feedback`)}`} label="Open a GitHub issue" />
 
     const body =
       look.tab === 'agents' ? (
-        table(agentTable, shown.length, list.length, 'No agent has run in this session.')
+        agentPage.total === 0 ? (
+          <Text dimColor>No agent has run in this session.</Text>
+        ) : (
+          <Box flexDirection="column">
+            {table(agentTable)}
+            {foot(agentPage, [])}
+          </Box>
+        )
       ) : look.tab === 'features' ? (
-        listOf(
-          'Feature',
-          featureRows.map(f => ({ key: f.name, title: f.name, path: f.path })),
-          [
-            { key: 'status', label: 'Status', cells: featureRows.map(f => f.status) },
-            { key: 'size', label: 'Size', cells: featureRows.map(f => f.size) },
-          ],
-          features.length,
-          'No feature is in work.',
+        featurePage.total === 0 ? (
+          <Text dimColor>No feature is in work.</Text>
+        ) : (
+          <Box flexDirection="column">
+            {table(featureTable)}
+            {foot(featurePage, featurePage.rows.map(f => ({ title: f.name, path: f.path })))}
+          </Box>
         )
       ) : look.tab === 'feedback' ? (
-        <Box flexDirection="column" gap={Svg ? 1 : 0}>
-          {listOf(
-            'Entry',
-            entryRows.map((x, i) => ({ key: String(i), title: x.title, path: x.path })),
-            [
-              { key: 'kind', label: 'Kind', cells: entryRows.map(x => x.kind) },
-              { key: 'severity', label: 'Severity', cells: entryRows.map(x => x.severity || '-') },
-              { key: 'created', label: 'Created', cells: entryRows.map(x => x.created) },
-            ],
-            entries.length,
-            'No open feedback about wolfpack itself.',
-          )}
-          {entries.length > 0 && (
-            <Box flexDirection="column" borderStyle="round" borderColor="warning" paddingX={1}>
+        entryPage.total === 0 ? (
+          <Box flexDirection="row" gap={2}>
+            <Text dimColor>No open feedback about wolfpack itself.</Text>
+            {issue}
+          </Box>
+        ) : (
+          <Box flexDirection="column">
+            {table(feedbackTable)}
+            <Box borderStyle="round" borderColor="warning" paddingX={1}>
               <Text bold color="warning">
-                ⚠ Read every entry before you send it
-              </Text>
-              <Text color="warning">
-                An AI wrote these entries and can make mistakes. Feedback is about wolfpack only. Make sure that no entry holds code, file
-                names, data, names or secrets of your own project. Open an entry to read it, and correct it first.
+                ⚠ An AI wrote these. Before you send, open each entry: no code, file names, data or secrets of your project.
               </Text>
             </Box>
-          )}
-          <Box flexDirection="row" alignItems="center" gap={2}>
-            {entries.length > 0 && <Button key="copy-report" label="Copy report" onPress={copyReport} />}
-            <Link href={`${ISSUES}?title=${encodeURIComponent(`wolfpack ${release} feedback`)}`} label="Open a GitHub issue" />
-            <Text dimColor>{entries.length > 0 ? 'Copy the report, then paste it into the issue.' : 'Write what went wrong in the issue.'}</Text>
+            {foot(
+              entryPage,
+              entryPage.rows.map(x => ({ title: x.title, path: x.path })),
+              [<Button key="copy-report" label="Copy report" onPress={copyReport} />, issue],
+            )}
           </Box>
-        </Box>
+        )
       ) : Svg ? (
         <Svg source={tilesSvg(tiles)} alt={tiles.map(t => `${t.label} ${t.value}`).join(', ')} />
       ) : (
@@ -493,7 +479,7 @@ export const register: Register = on => {
               key={tab}
               label={LABELS[tab] + (tab === 'feedback' && state?.feedback ? ` ${state.feedback}` : '')}
               {...(look.tab === tab ? { variant: 'primary' as const } : { plain: true as const, dimColor: true })}
-              onPress={() => update($, view, old => ({ ...old, tab, isAll: false }))}
+              onPress={() => update($, view, old => ({ ...old, tab, page: 0 }))}
             />
           ))}
           {state === null && <Text dimColor>no docs system in this folder</Text>}

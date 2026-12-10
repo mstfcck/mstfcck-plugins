@@ -14,7 +14,7 @@ export type BandAgent = {
 export type BandLead = { model: string; usd: number; context: number }
 
 /** How the Brain looks at the band: the open tab, and one line or all of it. */
-export type BandView = { tab: 'board' | 'agents' | 'features' | 'feedback'; isCompact: boolean; isAll: boolean }
+export type BandView = { tab: 'board' | 'agents' | 'features' | 'feedback'; isCompact: boolean; page: number }
 
 /** The document shown in the pane, or null before the Brain opened one. */
 export type BandDoc = { title: string; file: string } | null
