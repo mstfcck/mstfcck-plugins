@@ -76,18 +76,42 @@ test('the board tab shows each figure as a tile', async ($, on) => {
   on('state.get', stateOf({ tab: 'board', isCompact: false }))
   on('clock.now', () => ({ value: 70000 }))
 
-  for (const surface of ['terminal', 'desktop'] as const) {
-    const ui = await $.ui.mount({ ...BAND, surface })
-    const all = await texts(ui)
-    const tile = (label: string) => from(all, label, 3)
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  const all = await texts(ui)
+  const tile = (label: string) => from(all, label, 3)
 
-    expect(all).toContain('wolfpack 0.20.0')
-    expect(tile('waits for you')).toEqual(['waits for you', '2', 'decisions and reviews'])
-    expect(tile('blockers')).toEqual(['blockers', '1', 'and open flags'])
-    expect(tile('lead')).toEqual(['lead', '$2.58', 'fable-5-2  ·  context 41%'])
-    expect(tile('agents')).toEqual(['agents', '1 working', '1 done  ·  1.29M tokens  ·  $0.52'])
+  expect(all).toContain('wolfpack 0.20.0')
+  expect(tile('waits for you')).toEqual(['waits for you', '2', 'to decide'])
+  expect(tile('blockers')).toEqual(['blockers', '1', 'open flags'])
+  expect(tile('lead')).toEqual(['lead', '$2.58', 'fable-5-2  ·  41% context'])
+  expect(tile('agents')).toEqual(['agents', '1 working', '1 done  ·  $0.52'])
+  await ui.unmount()
+})
+
+test('on the desktop the tiles and the tables are one drawing each, with the figures as its text', async ($, on) => {
+  let tab = 'board'
+  on('state.get', (_, e) => stateOf({ tab, isCompact: false })(_, e))
+  on('clock.now', () => ({ value: 70000 }))
+
+  const drawing = async () => {
+    const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+    const found = await ui.find({ type: 'Svg' })
     await ui.unmount()
+
+    return { source: String(found?.props.source), alt: String(found?.props.alt) }
   }
+
+  const tiles = await drawing()
+  expect(tiles.alt).toBe('waits for you 2, blockers 1, tools not ready 0, feedback 1, lead $2.58, agents 1 working')
+  expect(tiles.source).toContain('<text class="v warning"')
+  expect(tiles.source).toContain('>$2.58</text>')
+
+  tab = 'agents'
+  const table = await drawing()
+  expect(table.alt).toBe(
+    'works code-reviewer opus-5-5 review the branch 1.25M $0.40 1m 10s; done developer sonnet-5-5 add the slug command 41k $0.12 1m 5s',
+  )
+  expect(table.source).toContain('>code-reviewer</text>')
 })
 
 test('the agents tab is a table, the working agent first', async ($, on) => {
@@ -158,7 +182,7 @@ test('a session start reads the board, the lead model and the cost', async ($, o
   expect(from(all, 'waits for you', 2)[1]).toBe('1')
   expect(from(all, 'blockers', 2)[1]).toBe('0')
   expect(from(all, 'tools not ready', 2)[1]).toBe('1')
-  expect(from(all, 'lead', 3)).toEqual(['lead', '$1.50', 'fable-5-2  ·  context 12%'])
+  expect(from(all, 'lead', 3)).toEqual(['lead', '$1.50', 'fable-5-2  ·  12% context'])
   await ui.press({ key: 'features' })
   expect(await texts(ui)).toContain('note-search')
   await ui.unmount()

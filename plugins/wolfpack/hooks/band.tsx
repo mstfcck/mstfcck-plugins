@@ -7,6 +7,8 @@ import { atom, read, update } from 'claude-code'
 import type { AgentInfo, EngineInterface, Register } from 'claude-code'
 
 import type { BandAgent, BandBoard, BandView } from '../types'
+import { tableSvg, tilesSvg } from './band-svg'
+import type { Column, Tile, Tone } from './band-svg'
 
 const agents = atom({ plugin: 'wolfpack', key: 'agents' } as const, [])
 const isHidden = atom({ plugin: 'wolfpack', key: 'isHidden' } as const, false)
@@ -19,12 +21,9 @@ const COMMAND = 'wolfpack-band'
 const RUNNING = ['pending', 'running', 'waiting']
 const SEP = '  ·  '
 const TABS = ['board', 'agents', 'features'] as const
-
-type Tone = 'warning' | 'error' | 'success' | 'suggestion' | undefined
-// One figure of the band: a label, its value and a line under it.
-type Tile = { key: string; label: string; value: string; sub: string; tone?: Tone }
-// One column of a table: the cells of every row, so that the rows line up on every surface.
-type Column = { key: string; label: string; cells: string[]; tones?: Tone[] }
+// A feature that is further in the workflow comes first; an idea nobody works on comes last.
+const STAGES = ['verifying', 'building', 'designing', 'approved', 'evaluating', 'idea']
+const stage = (status: string) => (STAGES.indexOf(status) + STAGES.length + 1) % (STAGES.length + 1)
 
 const count = (n: number) =>
   n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n)
@@ -202,8 +201,7 @@ export const register: Register = on => {
     const look: BandView = (await read($, view)) || { tab: 'board', isCompact: false }
     const running = list.filter(a => !a.endedAt)
     const usd = list.reduce((n, a) => n + a.usd, 0)
-    const tokens = list.reduce((n, a) => n + a.tokens, 0)
-    const features = state?.features ?? []
+    const features = [...(state?.features ?? [])].sort((a, b) => stage(a.status) - stage(b.status))
     // bodyColumns counts terminal cells. A graphical surface lays the row out itself.
     const width = e.surface === 'terminal' ? e.props.bodyColumns : undefined
     const warn = (n: number, tone: Tone): Tone => (n > 0 ? tone : undefined)
@@ -258,9 +256,9 @@ export const register: Register = on => {
     const tiles: Tile[] = [
       ...(state
         ? [
-            { key: 'waits', label: 'waits for you', value: String(state.waiting), sub: 'decisions and reviews', tone: warn(state.waiting, 'warning') },
-            { key: 'blockers', label: 'blockers', value: String(state.blockers), sub: 'and open flags', tone: warn(state.blockers, 'error') },
-            { key: 'tools', label: 'tools not ready', value: String(state.tools), sub: 'gap or to set up', tone: warn(state.tools, 'warning') },
+            { key: 'waits', label: 'waits for you', value: String(state.waiting), sub: 'to decide', tone: warn(state.waiting, 'warning') },
+            { key: 'blockers', label: 'blockers', value: String(state.blockers), sub: 'open flags', tone: warn(state.blockers, 'error') },
+            { key: 'tools', label: 'tools not ready', value: String(state.tools), sub: 'to set up', tone: warn(state.tools, 'warning') },
             { key: 'feedback', label: 'feedback', value: String(state.feedback), sub: 'about wolfpack' },
           ]
         : []),
@@ -268,19 +266,19 @@ export const register: Register = on => {
         key: 'lead',
         label: 'lead',
         value: money(self.usd),
-        sub: [self.model, self.context ? `context ${Math.round(self.context)}%` : ''].filter(Boolean).join(SEP),
+        sub: [self.model, self.context ? `${Math.round(self.context)}% context` : ''].filter(Boolean).join(SEP),
       },
       {
         key: 'agents',
         label: 'agents',
         value: `${running.length} working`,
-        sub: `${list.length - running.length} done${SEP}${count(tokens)} tokens${SEP}${money(usd)}`,
+        sub: `${list.length - running.length} done${SEP}${money(usd)}`,
         tone: warn(running.length, 'suggestion'),
       },
     ]
 
-    // The header and the table's heading take three rows; the rows take what is left.
-    const room = Math.max(1, Math.min(8, e.props.maxRows - 3))
+    // The header, the line and the table's heading take rows; the table's rows take what is left, six at most.
+    const room = Math.max(1, Math.min(6, e.props.maxRows - 4))
     const shown = [...running, ...list.filter(a => a.endedAt).reverse()].slice(0, room)
     const agentTable: Column[] = [
       {
@@ -291,7 +289,7 @@ export const register: Register = on => {
       },
       { key: 'role', label: 'role', cells: shown.map(a => a.role) },
       { key: 'model', label: 'model', cells: shown.map(a => a.model || '-') },
-      { key: 'task', label: 'task', cells: shown.map(a => a.task || '-') },
+      { key: 'task', label: 'task', cells: shown.map(a => a.task || '-'), isWide: true },
       { key: 'tokens', label: 'tokens', cells: shown.map(a => count(a.tokens)) },
       { key: 'cost', label: 'cost', cells: shown.map(a => money(a.usd)) },
       { key: 'time', label: 'time', cells: shown.map(a => span((a.endedAt || now) - a.startedAt)) },
@@ -303,9 +301,16 @@ export const register: Register = on => {
       { key: 'size', label: 'size', cells: featureRows.map(f => f.size) },
     ]
 
+    // A graphical surface has a proportional font: text columns do not line up there, so the tiles and tables are one SVG each.
+    const { Svg } = e.surface === 'desktop' ? $.ui.resolve(e) : { Svg: undefined }
     const table = (columns: Column[], rows: number, total: number, empty: string) =>
       rows === 0 ? (
         <Text dimColor>{empty}</Text>
+      ) : Svg ? (
+        <Svg
+          source={tableSvg(columns, total - rows)}
+          alt={Array.from({ length: rows }, (_, row) => columns.map(c => c.cells[row]).join(' ')).join('; ')}
+        />
       ) : (
         <Box flexDirection="column">
           <Box flexDirection="row" gap={3}>
@@ -320,7 +325,7 @@ export const register: Register = on => {
               </Box>
             ))}
           </Box>
-          {total > rows ? <Text dimColor>{`+${total - rows} more`}</Text> : <Box />}
+          {total > rows && <Text dimColor>{`+${total - rows} more`}</Text>}
         </Box>
       )
 
@@ -329,15 +334,12 @@ export const register: Register = on => {
         table(agentTable, shown.length, list.length, 'No agent has run in this session.')
       ) : look.tab === 'features' ? (
         table(featureTable, featureRows.length, features.length, 'No feature is in work.')
+      ) : Svg ? (
+        <Svg source={tilesSvg(tiles)} alt={tiles.map(t => `${t.label} ${t.value}`).join(', ')} />
       ) : (
         <Box flexDirection="row" gap={2}>
           {tiles.map(t => (
-            // Off the terminal the tiles share the row; a width in cells would cut the text there.
-            <Box
-              key={t.key}
-              flexDirection="column"
-              {...(width === undefined ? { flexGrow: 1 } : { width: Math.max(10, Math.floor(width / tiles.length) - 2) })}
-            >
+            <Box key={t.key} flexDirection="column" width={Math.max(10, Math.floor(e.props.bodyColumns / tiles.length) - 2)}>
               <Text dimColor>{t.label}</Text>
               <Text bold color={t.tone}>
                 {t.value}
@@ -351,7 +353,7 @@ export const register: Register = on => {
       )
 
     return (
-      <Box flexDirection="column" width={width}>
+      <Box flexDirection="column" width={width} gap={Svg ? 1 : 0}>
         <Box flexDirection="row" alignItems="center" gap={2}>
           {name}
           {TABS.map(tab => (
@@ -361,10 +363,15 @@ export const register: Register = on => {
               </Text>
             </Button>
           ))}
-          {state === null ? <Text dimColor>no docs system in this folder</Text> : <Box />}
+          {state === null && <Text dimColor>no docs system in this folder</Text>}
           <Box flexGrow={1} />
           <Button key="compact" plain label="Compact" onPress={flip} />
         </Box>
+        {!Svg && (
+          <Text dimColor wrap="truncate-end">
+            {'─'.repeat(e.props.bodyColumns)}
+          </Text>
+        )}
         {body}
       </Box>
     )

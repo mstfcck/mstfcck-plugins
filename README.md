@@ -93,7 +93,7 @@ plugins/wolfpack/
   .claude-plugin/plugin.json
   agents/   product-strategist, market-hunter, domain-researcher, uxui-designer, design-reviewer,
             architect, developer, code-reviewer, security-reviewer, privacy-reviewer, qa-engineer, docs-keeper
-  hooks/    hooks.json, wolfpack_hook.py (session reminder, role lanes, docs check on stop, run statistics), band.tsx (the live band), band.test.tsx
+  hooks/    hooks.json, wolfpack_hook.py (session reminder, role lanes, docs check on stop, run statistics), band.tsx (the live band), band-svg.ts (its drawing on the desktop), band.test.tsx
   types/    index.d.ts (the band's state contract)
   skills/
     team-charter/        rules: challenge ideas, never fake feasibility, communicate through documents
