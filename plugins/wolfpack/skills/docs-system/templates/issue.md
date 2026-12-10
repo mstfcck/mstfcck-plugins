@@ -9,7 +9,8 @@ max_lines: 60
 # <Issue title>
 
 ## Summary
-Kind: <bug | debt | risk | question>  ·  Severity: <blocking | high | normal | low>
+Kind: <bug | chore | debt | risk | question>  ·  Severity: <blocking | high | normal | low>
+Feature: <name of the feature this belongs to | none>
 <What is wrong, in 1 to 3 sentences.>
 
 ## Evidence

@@ -1,6 +1,6 @@
 # Design checklist
 
-Run on every design and every UI change. Result per item: Pass / Fail (blocking or not) / Not applicable / Not verifiable. Thresholds below are WCAG 2.2 AA and common platform values; confirm the current platform numbers in `docs/research/` before relying on them.
+Run on every design and every UI change. Result per item: `pass`, `fail`, `not applicable` or `not verifiable`. Each `fail` is a row under "Findings" in the design review, with severity `blocking` or `should fix`. Thresholds below are WCAG 2.2 AA and common platform values; confirm the current platform numbers in `docs/research/` before relying on them.
 
 ## A. Localization
 - [ ] Every screen is shown in every supported locale, with real translated strings.

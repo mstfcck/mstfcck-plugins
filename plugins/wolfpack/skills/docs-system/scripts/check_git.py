@@ -5,7 +5,6 @@
   check_git.py --selftest
 
 In a pull-request workflow the branch comes from GITHUB_HEAD_REF and the base from GITHUB_BASE_REF.
-docs/_tools/git-conventions.txt may hold "branch: off" or "commit: off" for a project that keeps its own standard.
 """
 import os
 import re
@@ -40,16 +39,14 @@ def bad_message(message):
 
 
 def check(root):
-    off = root / "docs" / "_tools" / "git-conventions.txt"
-    off = {l.replace(" ", "").lower() for l in off.read_text(encoding="utf-8").splitlines()} if off.is_file() else set()
     branch = os.environ.get("GITHUB_HEAD_REF") or git(root, "symbolic-ref", "--short", "-q", "HEAD")
     errors = []
     if not branch:  # detached HEAD, or not a git repository
         return errors
-    if "branch:off" not in off and not BRANCH.match(branch):
+    if not BRANCH.match(branch):
         errors.append(f"branch '{branch}' does not follow Conventional Branch: <type>/<description>, type one of feature, feat, bugfix, fix, "
                       "hotfix, release, chore (or ai, claude, codex, copilot, cursor); description in lowercase letters, digits, hyphens and dots")
-    if "commit:off" in off or branch in TRUNKS:
+    if branch in TRUNKS:
         return errors
     base = os.environ.get("GITHUB_BASE_REF")
     bases = [f"origin/{base}"] if base else ["origin/HEAD", *(f"origin/{t}" for t in TRUNKS), *TRUNKS]

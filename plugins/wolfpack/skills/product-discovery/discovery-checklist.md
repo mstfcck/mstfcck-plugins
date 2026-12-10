@@ -1,6 +1,6 @@
 # Discovery checklist
 
-Give every item a status: Decided / Assumed / Unknown / N/A. Items marked (research) must be verified against current official sources, with URL and date.
+Give every item a status: Decided / Assumed / Unknown / N/A. Record each answer in the section of `docs/product/brief.md` that has the item's name; where the brief has no such section, the item says where it goes. Items marked (research) must be verified against current official sources, with URL and date.
 
 ## 1. Problem and value
 - Who has the problem, how do they solve it today, why is that not good enough?
@@ -42,8 +42,8 @@ Give every item a status: Decided / Assumed / Unknown / N/A. Items marked (resea
 - Encryption / export declarations required by stores.
 
 ## 7. Accessibility
-- Target standard (default: WCAG 2.2 AA plus each platform's accessibility guidelines).
-- Screen reader, text scaling, captions, remote-only or keyboard-only use, reduced motion.
+- Who must be able to use the product, and with what: screen reader, text scaling, captions, remote-only or keyboard-only use, reduced motion. It goes into the brief's "Accessibility target".
+- The level is not a discovery answer: the uxui-designer picks it in `docs/accessibility/baseline.md` (WCAG 2.2, AA at least) and tells the Brain.
 
 ## 8. Data, backend and offline
 - Where does data live: device only, user's cloud, our backend?
@@ -54,7 +54,7 @@ Give every item a status: Decided / Assumed / Unknown / N/A. Items marked (resea
 ## 9. Security
 - What is sensitive (credentials, tokens, URLs with secrets, payment)? Where is it stored?
 - Threats that matter for this product. Abuse cases.
-- Which OWASP ASVS level fits (1, 2 or 3)? The Brain decides; it goes into `docs/security/baseline.md`.
+- Which OWASP ASVS level fits (1, 2 or 3)? The Brain decides, through one `proposed` decision; it goes into `docs/security/baseline.md`.
 
 ## 10. Business model
 - Free, paid, subscription, ads, donations, none (personal)?
@@ -67,14 +67,17 @@ Give every item a status: Decided / Assumed / Unknown / N/A. Items marked (resea
 - What is the hardest technical part, and has it been proven with a spike?
 
 ## 12. Operations
+Recorded in: a research document; what limits the product goes into the brief's "Technical constraints" and "Risks".
 - Updates, crash reporting, analytics (and their privacy impact), support channel.
 - Who maintains it, and how much time is realistic?
 
 ## 13. Name and brand (research)
+Recorded in: a research document; a name that is not free goes into the brief's "Risks".
 - Is the name free: app stores, domains, social handles, package registries? Is it a registered trademark in the target regions?
 - Does the name work in every supported language (meaning, pronunciation, characters)?
 
 ## 14. Release and store presence (research)
+Recorded in: a research document for the store rules; the checks themselves go into each release document (`docs/releases/`).
 - Per store: listing text, screenshots and video in every supported locale; age rating; privacy declarations; export declarations.
 - Review time, rejection risks for this kind of app, and the rules for updates.
 - Beta channel, staged rollout, rollback.

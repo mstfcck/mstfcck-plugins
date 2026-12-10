@@ -31,6 +31,8 @@ export type BandItem = { title: string; path: string; what: string }
 export type BandBoard = {
   at: number
   errors: number
+  /** Why the project must be adapted to this wolfpack, or '' when it is on it. */
+  adapt: string
   waiting: BandItem[]
   blockers: BandItem[]
   flags: BandItem[]

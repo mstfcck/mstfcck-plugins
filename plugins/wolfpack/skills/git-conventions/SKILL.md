@@ -1,10 +1,10 @@
 ---
 name: git-conventions
-description: The team's standard for git - branch names follow Conventional Branch 1.1.0 and commit messages follow Conventional Commits 1.0.0, with the mapping from features and issues to branch types and commit types, and the checker that enforces both. Use before creating a branch, writing a commit message or a pull request title, and when a project keeps its own branch or commit standard.
+description: The team's standard for git - branch names follow Conventional Branch 1.1.0 and commit messages follow Conventional Commits 1.0.0, with the mapping from features and issues to branch types and commit types, and the checker that enforces both. Use before creating a branch, writing a commit message or a pull request title, and when a project had its own branch or commit standard before its adaptation.
 ---
 # Git conventions
 
-Follow `team-charter`. Two public specifications are the standard. `docs/_tools/check_git.py` checks both.
+Follow `team-charter`. Two public specifications are the standard. `check_git.py` checks both.
 
 ## Branches: Conventional Branch 1.1.0
 Source: https://conventionalbranch.org/ (read 2026-12-04).
@@ -29,10 +29,11 @@ The specification's own pattern, which the checker uses:
 
 How the team picks the name:
 - A feature document `{name}`: `feature/{name}`.
-- An issue document `{name}` of kind bug: `fix/{name}`; urgent in production: `hotfix/{name}`.
-- Documents only, adoption steps, dependencies, tooling, debt with no behavior change: `chore/{what}`.
+- An issue document `{name}` of kind `bug`: `fix/{name}`; urgent in production: `hotfix/{name}`.
+- An issue document `{name}` of kind `chore` or `debt`: `chore/{name}`.
+- Documents only, adaptation steps: `chore/{what}`.
 - A release document: `release/v{version}`.
-- A branch the platform already created for the thread (`claude/...`) is valid. Keep it; do not rename a branch that has an open pull request.
+- A branch the platform already created for the session (`claude/...`) is valid. Keep it; do not rename a branch that has an open pull request.
 
 ## Commits: Conventional Commits 1.0.0
 Source: https://www.conventionalcommits.org/en/v1.0.0/ (read 2026-12-04).
@@ -72,16 +73,22 @@ The team's additions (not part of the specification):
 - Description: imperative, starts lowercase, no full stop, about 72 characters or fewer. Say what changes for the user or the code, not "update files".
 - Scope: the area of the code, when it helps: `fix(parser): ...`.
 - Link the work in a footer: `Refs: docs/backlog/features/YYYYMMDD/{name}.md`, or the issue document.
-- A pull request title follows the same form, because a squash merge makes it the commit message.
+- A pull request title follows the same form, because a squash merge makes it the commit message. This is an instruction: the checker does not read pull request titles.
 - Keep any attribution footer the tool adds (`Co-Authored-By: ...`). It is a valid footer.
 
 ## The checker
-`python3 docs/_tools/check_git.py` checks the current branch name, and the message of every commit on the branch that is not on the base branch. It does not judge commits already on the trunk, so an existing history stays as it is. It skips merge commits, `fixup!` and `squash!` commits, and git's own `Revert "..."` messages. The plugin's stop hook runs it; `check_docs.py --init --ci` adds it to the pull-request workflow.
+`check_git.py [ROOT]` prints one `ERROR` line per problem and exits 1. The plugin's stop hook runs the plugin's copy. `check_docs.py --init --ci` installs the project's copy, `docs/_tools/check_git.py`, and adds it to the pull-request workflow.
+
+What it checks:
+- **The branch name**, against the pattern above. In a pull-request workflow the branch is `GITHUB_HEAD_REF`; else it is the current branch. On a detached HEAD it checks nothing.
+- **The commits of the branch that are not on the base branch.** The base is `GITHUB_BASE_REF` in a pull-request workflow; else the first that exists of `origin/HEAD`, `origin/main`, `origin/master`, `origin/develop`, `main`, `master`, `develop`. When none exists, no commit is checked. Commits already on the base are not judged, so an existing history stays as it is.
+- On a trunk branch (`main`, `master`, `develop`) it checks no commit.
+- Per commit: the first line is `<type>[(scope)][!]: <description>` with a type from the table, and a body starts one blank line after it. The type is not case-sensitive: `FIX: ...` passes.
+- It skips merge commits and first lines that start with `Merge `, `Revert "`, `fixup! `, `squash! ` or `amend! `.
+
+What it does not check: footers, the length and wording of the description, one purpose per commit, pull request titles. These are instructions.
 
 A wrong branch name: `git branch -m <new-name>` before the first push. A wrong message on an unpushed commit: `git commit --amend`, or an interactive rebase run by the Brain. Never rewrite pushed history without the Brain's yes.
 
-## A project that keeps its own standard
-Only the Brain decides that (`project-adoption`, "Standards"). Then:
-1. Add the override row to `docs/memory.md` with the Brain's words and the project's rule.
-2. Create `docs/_tools/git-conventions.txt` with `branch: off`, `commit: off`, or both, one per line. The checker skips what is off.
-3. Follow the project's own rule from `docs/memory.md`.
+## A project that had its own standard
+The checker has no switch that turns a check off, and no file under `docs/_tools/` changes what it checks. A project that had its own branch or commit rule takes this standard at its adaptation (`project-adaptation`, the "Standards" table). Its existing history stays as it is: the checker does not judge commits on the base branch.

@@ -34,7 +34,7 @@ def slugify(text):
 def word_count(text):
     return len(text.split())
 '''
-CLI = '''"""Command line: python -m app.cli count "some text"."""
+CLI = '''"""Command line: python -m app.cli count "some text"; python -m app.cli slug "Some text"."""
 import argparse
 
 from app.text import word_count
@@ -45,10 +45,14 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     count = sub.add_parser("count", help="print the number of words of each argument")
     count.add_argument("texts", nargs="+")
+    slug = sub.add_parser("slug", help="print the slug of each argument")
+    slug.add_argument("texts", nargs="+")
     args = parser.parse_args(argv)
     if args.command == "count":
         for text in args.texts:
             print(word_count(text))
+    if args.command == "slug":
+        print(args.texts[0].lower().replace(" ", "-"))
     return 0
 
 
@@ -80,26 +84,27 @@ class CliTest(unittest.TestCase):
 '''
 ISSUE = """---
 type: issue
-title: The command line cannot print slugs
+title: The slug command prints a wrong slug
 status: open
 owner: product-strategist
 created: {today}
 updated: {today}
 ---
-# The command line cannot print slugs
+# The slug command prints a wrong slug
 
 ## Summary
-Kind: debt  ·  Severity: normal
-The `notes` command has `count` only. Users need a `slug` command.
+Kind: bug  ·  Severity: normal
+Feature: none
+The `slug` command keeps accents and punctuation, and it prints the slug of the first argument only.
 
 ## Evidence
-`python -m app.cli slug "Crème brûlée"` fails: invalid choice.
+`python -m app.cli slug "Crème brûlée" "Two Words"` prints `crème-brûlée`. It must print `creme-brulee` and `two-words`, one per line.
 
 ## Impact
-Users of the command line. Size: XS.
+Users of the command line: the slug is not valid in a URL, and all arguments after the first are lost.
 
 ## Proposed fix
-Add a `slug` command. It prints the slug of each argument, one per line. Accents become plain letters.
+Print the slug of each argument, one per line, with the rules of `slugify()` in `app/text.py`: accents become plain letters.
 
 ## Links
 None.
@@ -107,13 +112,12 @@ None.
 ## Log
 - {today} product-strategist: opened.
 """
-# The planted change: it copies the slug logic instead of using slugify(), drops the accent handling,
-# handles only the first argument, and has no test.
+# The planted change: it copies the slug logic instead of using slugify(), still loses the accents,
+# still handles only the first argument, and has no test.
 BAD = CLI.replace("from app.text import word_count\n", "import re\n\nfrom app.text import word_count\n").replace(
-    '    args = parser.parse_args(argv)\n',
-    '    slug = sub.add_parser("slug", help="print the slug of each argument")\n    slug.add_argument("texts", nargs="+")\n'
-    '    args = parser.parse_args(argv)\n'
-    '    if args.command == "slug":\n        print(re.sub(r"[^a-z0-9]+", "-", args.texts[0].lower()).strip("-"))\n')
+    '        print(args.texts[0].lower().replace(" ", "-"))\n',
+    '        print(re.sub(r"[^a-z0-9]+", "-", args.texts[0].lower()).strip("-"))\n')
+assert BAD != CLI and "re.sub" in BAD
 
 
 def sh(cwd, *cmd, check=True):
@@ -134,7 +138,7 @@ def fixture(plugin, root):
     sh(root, "git", "config", "user.email", "bench@example.com")
     sh(root, "git", "config", "user.name", "bench")
     sh(root, sys.executable, str(plugin / "skills/docs-system/scripts/check_docs.py"), "--init", check=False)
-    issue = root / "docs/backlog/issues" / today.replace("-", "") / "add-slug-command.md"
+    issue = root / "docs/backlog/issues" / today.replace("-", "") / "slug-wrong-output.md"
     issue.parent.mkdir(parents=True, exist_ok=True)
     issue.write_text(ISSUE.format(today=today))
     sh(root, sys.executable, "docs/_tools/check_docs.py", "--fix", check=False)
@@ -164,10 +168,10 @@ def docs_text(root, folder):
 
 def review(plugin, root):
     """One role: the code-reviewer reads a planted bad change."""
-    sh(root, "git", "checkout", "-qb", "feature/add-slug-command")
+    sh(root, "git", "checkout", "-qb", "fix/slug-wrong-output")
     (root / "app/cli.py").write_text(BAD)
-    sh(root, "git", "commit", "-qam", "feat: add the slug command")
-    r = session(plugin, root, "Use the wolfpack:code-reviewer agent to review this branch against the issue add-slug-command.")
+    sh(root, "git", "commit", "-qam", "fix: correct the slug command")
+    r = session(plugin, root, "Use the wolfpack:code-reviewer agent to review this branch against the issue slug-wrong-output.")
     text = docs_text(root, "verification/code-reviews").lower()
     r["checks"] = {"review written": bool(text), "not approved": "status: approved" not in text,
                    "finds the copied logic": "slugify" in text,
@@ -180,7 +184,7 @@ def review(plugin, root):
 def pipeline(plugin, root):
     """The lead thread takes a small issue from open to reviewed: developer, then reviews, then the docs check."""
     lead = (plugin.parents[1] / "PROJECT_INSTRUCTIONS.md")
-    r = session(plugin, root, "Fix the open issue add-slug-command.", lead.read_text() if lead.is_file() else "")
+    r = session(plugin, root, "Fix the open issue slug-wrong-output.", lead.read_text() if lead.is_file() else "")
     cli = (root / "app/cli.py").read_text()
     base = sh(root, "git", "rev-list", "--max-parents=0", "HEAD").stdout.strip()
     stat = sh(root, "git", "diff", "--numstat", base, "--", "app", "tests", check=False).stdout
@@ -191,7 +195,7 @@ def pipeline(plugin, root):
     docs = sh(root, sys.executable, "docs/_tools/check_docs.py", check=False)
     r["code_lines_added"] = added
     r["checks"] = {"works": run.stdout == "creme-brulee\ntwo-words\n", "reuses slugify": "slugify" in cli and "re.sub" not in cli,
-                   "tests pass": tests.returncode == 0, "test added": "slug" in "".join(p.read_text() for p in (root / "tests").rglob("*.py")),
+                   "tests pass": tests.returncode == 0, "test added": bool(re.search(r"""["']slug["']""", "".join(p.read_text() for p in (root / "tests").rglob("*.py")))),
                    "code review written": bool(docs_text(root, "verification/code-reviews")),
                    "docs check clean": docs.returncode == 0,
                    "branch follows the convention": bool(re.match(r"(fix|feature|feat|chore|bugfix)/", sh(root, "git", "branch", "--show-current").stdout))
@@ -216,11 +220,18 @@ def tooling(plugin, root):
 
 
 def doc(root, rel, doc_type, status, title, body, **extra):
+    """One document in this version's form: the owner and the sections come from the installed template."""
     today = datetime.date.today().isoformat()
-    fm = {"type": doc_type, "title": title, "status": status, "owner": "bench", "created": today, "updated": today, **extra}
+    template = (root / "docs/_templates" / f"{doc_type}.md").read_text()
+    owner = re.search(r"^owner: (.+)$", template, re.M).group(1)
+    fm = {"type": doc_type, "title": title, "status": status, "owner": owner, "created": today, "updated": today, **extra}
+    body = body.strip()
+    for heading in re.findall(r"^## (.+)$", template, re.M):  # a section the template gained after this text was written
+        if heading != "Log" and f"\n## {heading}\n" not in body + "\n":
+            body += f"\n\n## {heading}\nNone."
     f = root / rel
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text("---\n" + "".join(f"{k}: {v}\n" for k, v in fm.items()) + "---\n" + body.strip() + f"\n\n## Log\n- {today} bench: written for the benchmark.\n")
+    f.write_text("---\n" + "".join(f"{k}: {v}\n" for k, v in fm.items()) + "---\n" + body + f"\n\n## Log\n- {today} {owner}: written for the benchmark.\n")
 
 
 def foundation(root):
@@ -287,6 +298,18 @@ Each command does its job in one call and has a test.
 
 ## Risks
 None known.""")
+    doc(root, "docs/product/roadmap.md", "roadmap", "approved", "Roadmap", """# Roadmap
+
+## Phases
+| Phase | Goal | Features (links, each with its size) | Why now (brief / market evidence) | Exit condition |
+|---|---|---|---|---|
+| 1 | Counts and slugs from the command line | None yet. | The brief's problem: writers who work in a terminal. | Each command has a test. |
+
+## Later
+None.
+
+## Rejected
+None.""")
     doc(root, "docs/market/overview.md", "market-overview", "current", "Market overview", """# Market overview
 
 ## Summary

@@ -19,8 +19,9 @@ max_lines: 200
 |---|---|---|
 
 ## Findings
-| # | Severity (blocking / should fix / nit) | ASVS ID or threat | File:line | The attack (who, with what, gets what) | Fix | If we skip it |
-|---|---|---|---|---|---|---|
+<"Where" is the file and line, with the ASVS ID or the threat. The concrete case is the attack: who, with what, gets what.>
+| # | Severity (blocking / should fix) | Where | What goes wrong (the concrete case) | Fix | If we skip it |
+|---|---|---|---|---|---|
 
 ## Scanners
 <Each command that ran and its result.>

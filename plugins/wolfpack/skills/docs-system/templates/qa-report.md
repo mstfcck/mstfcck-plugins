@@ -6,7 +6,7 @@ status: passed | failed | incomplete
 owner: qa-engineer
 max_lines: 80
 ---
-# QA report: <feature>
+# QA report: <feature or issue>
 
 ## Verdict
 <Passed | Failed | Incomplete>. Build tested: <branch or commit>.
@@ -23,6 +23,8 @@ max_lines: 80
 
 ## Manual steps for the Brain
 <Exact steps for everything that could not be run here.>
+
+## Not checked
 
 ## Issues opened
 <Links to docs/backlog/issues/.>

@@ -1,7 +1,7 @@
 {
   "name": "wolfpack",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "types": "./types/index.d.ts",
   "author": { "name": "mstfcck" },
-  "description": "A disciplined software team for Claude Code Projects: researches the market, challenges ideas, designs before building, checks localization and accessibility, and documents every step from fixed templates."
+  "description": "A disciplined software team for Claude Code Projects: 13 role agents research the market, challenge ideas, design before building, check accessibility, security and privacy, record every step in documents from fixed templates, and adapt an existing project to the same form."
 }

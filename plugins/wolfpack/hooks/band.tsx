@@ -33,7 +33,7 @@ const LIST_LABELS = { waiting: 'Waits for you', blockers: 'Blockers', flags: 'Fl
 const REPO = 'https://github.com/mstfcck/mstfcck-plugins'
 const ISSUES = `${REPO}/issues/new`
 // A feature that is further in the workflow comes first; an idea nobody works on comes last.
-const STAGES = ['verifying', 'building', 'designing', 'approved', 'evaluating', 'idea']
+const STAGES = ['ready', 'verifying', 'building', 'designing', 'approved', 'evaluating', 'idea']
 const stage = (status: string) => (STAGES.indexOf(status) + STAGES.length + 1) % (STAGES.length + 1)
 
 const count = (n: number) =>
@@ -98,6 +98,15 @@ async function readBoard($: EngineInterface, root: string, now: number): Promise
   return {
     at: now,
     errors: data.errors,
+    // Why the project is not on this wolfpack: its version, or installed files that differ. Empty when it is.
+    adapt:
+      data.wolfpack.project !== data.wolfpack.plugin
+        ? `project on wolfpack ${data.wolfpack.project || 'before 0.29.0'}`
+        : data.wolfpack.differs.length > 0
+          ? `${data.wolfpack.differs.length} installed files differ`
+          : data.adaptation.archived > 0 && data.adaptation.status !== 'done'
+            ? `adaptation open: ${data.adaptation.archived} archived`
+            : '',
     waiting: data.waiting,
     blockers: data.blockers,
     flags: data.flags,
@@ -410,7 +419,7 @@ export const register: Register = on => {
     const copyReport = async () => {
       const root = (await $.session.repo().catch(() => null))?.root ?? (await $.session.cwd())
       const report = await $.process
-        .run(['python3', `${root}/docs/_tools/check_docs.py`, '--feedback', root], { cwd: root, timeoutMs: 20000 })
+        .run(['python3', `${$.plugin.root}/skills/docs-system/scripts/check_docs.py`, '--feedback', root], { cwd: root, timeoutMs: 20000 })
         .catch(() => undefined)
 
       if (!report || report.exitCode !== 0 || !report.stdout.trim()) {
@@ -504,6 +513,7 @@ export const register: Register = on => {
                 />
               ))}
               <Box flexGrow={1} />
+              {state.adapt && <Text color="warning">{`adapt: ${state.adapt}`}</Text>}
               {state.errors > 0 && <Text color="error">{`docs check: ${state.errors} error${state.errors > 1 ? 's' : ''}`}</Text>}
               <Text dimColor>{`as of ${new Date(state.at).toTimeString().slice(0, 5)}`}</Text>
               <Button key="refresh" plain label="Refresh" onPress={() => refresh($, true)} />

@@ -4,14 +4,13 @@ Read this when you need the full layout, the checker's options or the list of ga
 
 ## Layout
 
-
 | Type | Path | Owner |
 |------|------|-------|
 | brief | `docs/product/brief.md` | product-strategist |
 | roadmap | `docs/product/roadmap.md` | product-strategist |
 | feature | `docs/backlog/features/YYYYMMDD/{name}.md` | product-strategist |
-| issue | `docs/backlog/issues/YYYYMMDD/{name}.md` | whoever finds it |
-| decision | `docs/decisions/YYYYMMDD/{name}.md` | whoever records it |
+| issue | `docs/backlog/issues/YYYYMMDD/{name}.md` | whoever finds it (`any`) |
+| decision | `docs/decisions/YYYYMMDD/{name}.md` | whoever records it (`any`) |
 | research | `docs/research/YYYYMMDD/{name}.md` | domain-researcher |
 | market-overview | `docs/market/overview.md` | market-hunter |
 | competitor | `docs/market/competitors/{name}.md` | market-hunter |
@@ -32,49 +31,61 @@ Read this when you need the full layout, the checker's options or the list of ga
 | release | `docs/releases/YYYYMMDD/{name}.md` | qa-engineer |
 | changelog | `docs/changelog.md` | developer |
 | glossary | `docs/glossary.md` | docs-keeper |
-| tooling | `docs/tooling.md` | architect, and the role that owns each need |
-| memory | `docs/memory.md` | whoever hears the Brain |
-| feedback | `docs/wolfpack/feedback/YYYYMMDD/{name}.md` | any role (about wolfpack itself, see `self-assessment`) |
-| adoption | `docs/adoption.md` (existing projects only) | docs-keeper |
+| tooling | `docs/tooling.md` | architect; each row names the role that owns its need |
+| memory | `docs/memory.md` | whoever hears the Brain (`any`) |
+| feedback | `docs/wolfpack/feedback/YYYYMMDD/{name}.md` | any role (`any`; about wolfpack itself, see `self-assessment`) |
+| adaptation | `docs/adaptation.md` | adapter |
 
-- `YYYYMMDD` is the creation date. It never changes; the document is updated in place.
-- `{name}` is kebab-case. **Every document about one feature uses the feature's name** (design brief, design review, tech design, code review, security review, privacy review, QA report). The stage gates find documents by this name. Feature names are unique.
+- Where the owner is `any`, `owner:` is the role that writes the document. For every other type, `owner:` must be the role in this table.
+- `YYYYMMDD` is the creation date and equals `created`. It never changes; the document is updated in place.
+- `{name}` is kebab-case. **Every document about one feature uses the feature's name** (design brief, design review, tech design, code review, security review, privacy review, QA report). A review of an issue uses the issue's name; a review of the whole project starts with `project-audit`. The gates find documents by this name. A name is used by one feature or one issue only.
 - A new review of the same feature is a new document in a new date folder. The latest one counts.
 - `docs/index.md` and each area's `index.md` are generated. Never edit them by hand.
 - `docs/wolfpack/feedback/` holds feedback about wolfpack itself, per `self-assessment`. `python3 docs/_tools/check_docs.py --feedback` prints the open entries and the hook's blocks as one report.
 - `python3 docs/_tools/check_docs.py --stats` prints who worked on what and how many tokens it took: by role, by model, by branch and for the latest runs. The hook records the rows in `.git/wolfpack/runs.jsonl` when an agent or a session stops; they stay on this machine and are never committed.
-- `docs/memory.md` holds the Brain's standing decisions: who the Brain is, where this project overrides the wolfpack standard, standing instructions and permissions. `--init` creates it. The plugin's hooks give its text to every session and subagent. `team-charter` rule 12 says when to add a row.
-- `docs/_templates/` holds the templates and `docs/_tools/check_docs.py` the checker. Both are installed from this skill.
+- `docs/memory.md` holds the Brain's standing decisions. `--init` creates it. The hooks give its text to every session and subagent. `team-charter` rule 12 says when to add a row.
+- `docs/_templates/` holds the templates, `docs/_tools/` the docs check, `check_git.py` (`git-conventions`) and `wolfpack.json` (the installed wolfpack version). Nobody edits them, the lead thread included: the hook blocks it. They change only through `--init`.
+- `docs/_archive/` holds what the project had before it took this form, at the same paths, until the Brain deletes it. Never edit it. Never link to it from a new document. Each file needs a row in `docs/adaptation.md`.
+- No other folder under `docs/` may start with `_`.
 
 ## The checker
 
-- First use in a repository: `python3 "${CLAUDE_SKILL_DIR}/scripts/check_docs.py" --init --ci`. It installs the templates and the tool into `docs/`, creates the indexes, and adds a GitHub Actions workflow that runs the check on every pull request. Leave out `--ci` if the repository must not have the workflow. Run `--init` again after a plugin update to refresh the templates.
-- Existing repository: the first `--init` lists the documents already in `docs/` in `docs/_tools/legacy.txt`. The checker skips them and reports their count as a warning. Do not move or rewrite them in one step: other files link to them. Use them as sources. When you migrate one to a template, remove its line. Never add a line to this file.
-- `python3 docs/_tools/check_docs.py` checks. `--fix` also regenerates the indexes.
-- `--fix` also writes `docs/status.md`, the board: what waits for the Brain, each feature's stage and what its next stage still needs, blockers (open issues that are blocking or high, and a latest review or QA run that did not pass), open flags, debt (debt issues, `shortcut:` comments in the code, and tooling rows that are `gap` or `to set up`), and health. Read it to answer a status question. Never edit it. "Waits for the Brain" holds only what the Brain alone can do: a `proposed` decision or concept (decide), a document that is `in-review` or a `draft` that only the Brain approves (approve), a feature at `evaluating` with `Verdict: Go` (approve), and a feature at `verifying` with `merge: brain` that lacks nothing (merge).
+- `python3 docs/_tools/check_docs.py` checks; exit code 1 on any error.
+- `--fix` also regenerates the indexes and writes `docs/status.md`, the board: what waits for the Brain, each feature's stage and what its next status still needs, blockers (open issues that are blocking or high, and a latest review or QA run that did not pass), open flags, debt (debt issues, `shortcut:` comments in the code, and tooling rows that are `gap` or `to set up`), and health. Read it to answer a status question. Never edit it. "Waits for the Brain" holds only what the Brain alone can do: a `proposed` decision or concept (decide); an `in-review` design brief, or a `draft` brief, roadmap, foundations, security baseline, privacy baseline or performance budget (approve); a feature at `evaluating` with `Verdict: Go` (approve); a feature at `ready` with `merge: brain` (merge).
+- `--init` runs only from the plugin: `python3 "<plugin>/skills/docs-system/scripts/check_docs.py" --init --ci "<repo>"`. The adapter runs it (`project-adaptation`). It replaces `docs/_tools` and `docs/_templates` with the plugin's, writes the version to `docs/_tools/wolfpack.json`, creates `docs/memory.md` if it is missing, and moves every document under `docs/` that has no type of this version to `docs/_archive/<same path>`. It deletes no document. `--ci` adds a GitHub Actions workflow that runs the docs check and the git check on every pull request. Then it runs `--fix`.
 - `--board` prints the same board as JSON, read from the documents at that moment. It writes nothing. The band and the hooks read it.
-- `--init` also installs `docs/_tools/check_git.py`. It checks the branch name and the commit messages of the branch; see `git-conventions`.
+- `--feedback` and `--stats`: see "Layout". `--selftest` tests the checker itself.
 - After a merge or rebase, run `--fix` again: two branches that each added a document leave the index out of date or in conflict. Take either side of an index conflict, then run `--fix`.
 
 Form errors:
 - missing or unknown `type`; missing frontmatter key; wrong folder or name; invalid date;
+- `created` is not the folder date; not `created <= updated <= today`; `owner` is not the template's owner (unless it says `any`);
 - status or extra key not in the template's list; missing section; document over its line limit;
 - a template placeholder line left unfilled; a broken link to another file;
+- feature: size XS; a flag row without 5 cells (date, from, for = a role name, problem, `open` or `done`);
+- issue: `Kind:` not in `bug | chore | debt | risk | question`, `Severity:` not in `blocking | high | normal | low`;
+- issue or decision without a line `Feature: <feature name>` or `Feature: none`;
+- a tool row without 9 cells, a listed status and one role as owner;
+- a review, tech design or design brief whose name is not a feature's (a review: or an issue's) and does not start with `project-audit`;
+- a feature and an issue with the same name; a folder under `docs/` that starts with `_` and is not `_templates`, `_tools`, `_archive`;
 - a research or market document that is `current` but not updated for more than 183 days;
 - an open feedback entry that names a file of the project (feedback leaves the project);
 - an index out of date.
 
-Stage-gate errors (a feature's `status` must be backed by documents):
+Gate errors (a status must be backed by documents):
 
-| Feature status | Needs |
+| Status | Needs |
 |---|---|
-| `approved` and later | `Verdict: Go` in its Evaluation; an `approved` brief; a `current` market overview |
-| `building` and later | an `approved` tech design with a feasible verdict; and, unless `ui: no`: an `approved` design brief, `approved` design foundations, an `approved` accessibility baseline, and the latest design review `approved` |
-| `building` and later, with `security: required` | an `approved` security baseline; the tech design's "Security" section filled |
-| `building` and later, with `privacy: required` | an `approved` privacy baseline; the tech design's "Privacy" section filled |
-| `building` and later, with `performance: required` | an `approved` performance budget; the tech design's "Performance" section filled |
-| `shipped` | the latest code review `approved` and the latest QA report `passed`; every row of the feature's "Flags" table `done`; a row in the QA report's "Results" section for each criterion id (`AC-1`, `AC-2`, ...) of the feature; unless `ui: no`, criterion rows in the design review's "Accessibility (WCAG 2.2)" section; with `security: required`, the latest security review `approved`; with `privacy: required`, the latest privacy review `approved`; with `performance: required`, measurement rows in the QA report's "Performance" section |
+| feature `approved` and later | `Verdict: Go` in its Evaluation section, or `Verdict: No-go, overridden by the Brain` with the decision linked; at least one criterion id `AC-n`; an `approved` brief; an `approved` roadmap; a `current` market overview |
+| feature `building` and later | an `approved` tech design with a feasible verdict; no `proposed` decision whose `Feature:` line names the feature; per `required` key (`security`, `privacy`, `performance`): its `approved` baseline or budget and the filled section of the tech design; unless `ui: no`: an `approved` design brief, a design concept `chosen`, `approved` foundations, an `approved` accessibility baseline, the latest design review `approved` |
+| feature `ready` and `shipped` | the latest code review `approved`; the latest QA report `passed`; a "Results" row per `AC-n` whose result is not a fail; every flag `done`; no open blocking or high issue whose `Feature:` names the feature; unless `ui: no`, rows without a fail in the design review's "Accessibility (WCAG 2.2)" table; with `security: required` or `privacy: required`, its latest review `approved`; with `performance: required`, rows without a fail in the QA report's "Performance" table; no `to set up` tool row that the keys depend on |
+| issue `resolved`, Kind `bug`, `chore` or `debt` | the latest code review with the issue's name `approved` |
+| release `released` | a result in every "Readiness" row, and no fail |
+| adaptation | files in `docs/_archive/` need `docs/adaptation.md`; `done` needs a row for each archived file and no row `waiting` or `pending` |
 
+- `designing` and `verifying` need nothing more than the status before them.
+- A `shipped` feature is not judged against documents that change later (brief, roadmap, overview, baselines, foundations, concept, tooling). Its own documents (reviews, criteria, flags, decisions, issues) still count.
+- Not checked by a machine: the order of the statuses, that `merge: auto` is the Brain's word, QA for an issue, who set an approval. Who sets which status: `feature-workflow`, "Who sets which status".
 - A "No-go" that the Brain overrides: write `Verdict: No-go, overridden by the Brain` and link the decision document.
 - Warnings do not fail the check: sentences over 25 words (shorten them); an estimate in people or time; an approved privacy baseline not updated for more than 183 days (re-check the laws).
 - Never change a status to get past a gate. If a gate blocks, the earlier stage is not done: do it, or escalate.

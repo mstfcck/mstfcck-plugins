@@ -1,21 +1,100 @@
 {
-  "description": "wolfpack: remind each session of the team rules, keep non-coding roles out of the code, and block finishing while the docs check fails. Active only in repositories that use the wolfpack docs system.",
-  "modules": ["./band.tsx"],
+  "description": "wolfpack: give each session the team rules and the next steps from the board, keep each role in its lane, keep the installed checker and templates unchanged, and block finishing while the docs check or the git check fails or the project is not adapted to this version. Active only in repositories that use the wolfpack docs system.",
+  "modules": [
+    "./band.tsx"
+  ],
   "hooks": {
     "SessionStart": [
-      { "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/wolfpack_hook.py", "session-start"], "timeout": 10 }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/wolfpack_hook.py",
+              "session-start"
+            ],
+            "timeout": 20
+          }
+        ]
+      }
     ],
     "PreToolUse": [
-      { "matcher": "Edit|Write|NotebookEdit", "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/wolfpack_hook.py", "pre-tool"], "timeout": 10 }] }
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/wolfpack_hook.py",
+              "pre-tool"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
     ],
     "SubagentStart": [
-      { "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/wolfpack_hook.py", "subagent-start"], "timeout": 15 }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/wolfpack_hook.py",
+              "subagent-start"
+            ],
+            "timeout": 15
+          }
+        ]
+      }
     ],
     "Stop": [
-      { "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/wolfpack_hook.py", "stop"], "timeout": 60 }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/wolfpack_hook.py",
+              "stop"
+            ],
+            "timeout": 60
+          }
+        ]
+      }
     ],
     "SubagentStop": [
-      { "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/wolfpack_hook.py", "stop"], "timeout": 60 }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/wolfpack_hook.py",
+              "stop"
+            ],
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/wolfpack_hook.py",
+              "agent-done"
+            ],
+            "timeout": 20
+          }
+        ]
+      }
     ]
   }
 }

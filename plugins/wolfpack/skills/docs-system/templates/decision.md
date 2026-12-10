@@ -9,6 +9,7 @@ max_lines: 60
 # <Decision, as a statement>
 
 ## Context
+Feature: <name of the feature this decides for | none>
 <The situation and the forces at play.>
 
 ## Options

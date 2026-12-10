@@ -36,10 +36,10 @@ The privacy-reviewer writes `docs/privacy/baseline.md` from the `privacy-baselin
 4. Fill "User rights" with where in the product a user does each one. "Nowhere" is an answer, and a finding.
 5. Fill "Differences per law" from the research.
 6. Fill "For professional review": what a lawyer must confirm. The Brain decides when to get that review, and records it.
-The Brain approves the baseline. **Re-check it** when the brief's markets change, when a law in "Laws that apply" changes, and every six months.
+The Brain approves the baseline. **Re-check it** when the brief's markets change, when a law in "Laws that apply" changes, and every six months; the docs check warns when an approved baseline is older than that. A new market is the Brain's decision: the baseline is re-checked for that market before anything ships there.
 
 ## When a feature needs a review
-A feature has `privacy: required` when it does any of these: collects personal data that is not in the inventory; uses data in the inventory for a new purpose; sends personal data to a new third party (SDK, API, AI provider, analytics, email service); changes retention, deletion, export or consent; adds tracking, profiling or an automated decision about a person; touches data of children or a special category (health, biometrics, religion, and so on); or is the first feature for a new market. Otherwise `privacy: none`, with the reason in the Evaluation. Personal data is anything about an identifiable person: an e-mail address, a device ID and an IP address count. When in doubt, required.
+A feature has `privacy: required` when it does any of these: collects personal data that is not in the inventory; uses data in the inventory for a new purpose; sends personal data to a new third party (SDK, API, AI provider, analytics, email service); changes retention, deletion, export or consent; adds tracking, profiling or an automated decision about a person; touches data of children or a special category (health, biometrics, religion, and so on); or is the first feature for a new market. Otherwise `privacy: none`, with the reason in the Evaluation. Personal data is anything about an identifiable person: an e-mail address, a device ID and an IP address count. When in doubt, required. A change that touches this list is a feature, not a small change from an issue.
 
 ## Review a feature
 1. Read the baseline, the feature document, the technical design ("Privacy"), then the diff and the code it connects to.
@@ -55,7 +55,7 @@ A feature has `privacy: required` when it does any of these: collects personal d
 7. Write `docs/verification/privacy/YYYYMMDD/{name}.md` from the `privacy-review` template. `{name}` is the feature's name.
 
 ## Audit a whole project
-For an existing project, a new market, or before a release: build or re-check the inventory from the code, then check every core row and every difference row for the whole product, with `{name}` = `project-audit`. Each failure becomes an issue document, kind `risk`.
+For an existing project, a new market, or before a release: build or re-check the inventory from the code, then check every core row and every difference row for the whole product, with `{name}` = `project-audit`. Each failure becomes an issue document, kind `risk`, with `Feature: none`.
 
 ## Rules
 - **The checklist first.** Never report "no privacy problems" without the rows behind it.

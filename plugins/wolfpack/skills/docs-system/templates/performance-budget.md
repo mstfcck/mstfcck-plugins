@@ -18,6 +18,9 @@ max_lines: 80
 ## Weakest target
 <The slowest device, network or plan the product must work on.>
 
+## Tools
+<The performance rows of docs/tooling.md: one tool for each budget. The qa-engineer fills the gaps (`toolchain`).>
+
 ## Cannot be measured here
 <What needs the Brain's device or a deployed environment, with the exact steps.>
 

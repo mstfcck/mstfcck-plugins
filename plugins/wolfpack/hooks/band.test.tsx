@@ -24,6 +24,7 @@ const VERSION = '0.20.0'
 const BOARD = {
   at: 70000,
   errors: 0,
+  adapt: '',
   waiting: [
     { title: 'Search without a server', path: 'decisions/20261205/search-without-a-server.md', what: 'decide: decision' },
     { title: 'Note search', path: 'architecture/20261205/note-search.md', what: 'approve: tech-design, draft' },
@@ -47,6 +48,8 @@ const PRINTED = JSON.stringify({
   features: [{ title: 'Note search', name: 'note-search', path: 'backlog/features/20261205/note-search.md', status: 'evaluating', size: 'S' }],
   feedback: [],
   errors: 2,
+  wolfpack: { project: '0.27.1', plugin: '9.9.9', differs: [] },
+  adaptation: { archived: 0, status: '' },
 })
 
 const stateOf = (view: { tab: string; isCompact: boolean; page?: number; list?: string }) => (_: unknown, e: { key: string }) => ({
@@ -197,7 +200,7 @@ test('the feedback tab lists the open entries, copies the report and links to th
     'https://github.com/mstfcck/mstfcck-plugins/issues/new?title=wolfpack%200.20.0%20feedback',
   )
   await ui.press({ key: 'copy-report' })
-  expect(copied).toEqual(['report by python3 /repo/docs/_tools/check_docs.py --feedback /repo'])
+  expect(copied[0]).toMatch(/^report by python3 .*\/skills\/docs-system\/scripts\/check_docs\.py --feedback \/repo$/)
   await ui.unmount()
 })
 
@@ -231,6 +234,7 @@ test('a session start reads the board, the lead model and the cost', async ($, o
   expect(from(all, 'flags', 2)[1]).toBe('1')
   expect(from(all, 'tools', 2)[1]).toBe('1')
   expect(all).toContain('docs check: 2 errors')
+  expect(all).toContain('adapt: project on wolfpack 0.27.1')
   expect(from(all, 'lead', 3)).toEqual(['lead', '$1.50', 'fable-5-2  ·  12% context'])
   await ui.press({ key: 'features' })
   await ui.press({ key: 'open-1' })

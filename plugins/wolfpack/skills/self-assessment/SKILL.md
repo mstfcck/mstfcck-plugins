@@ -11,8 +11,8 @@ Write one entry from the `feedback` template, in `docs/wolfpack/feedback/YYYYMMD
 - The rules did not say what to do, said it unclearly, or two rules disagreed, and it cost a decision or a delay.
 - You could not follow a rule or run a required check, and you skipped it or did it by hand.
 - You noticed that you, or another role, did not follow a rule. Say it; this is not blame.
-- The environment stopped the work: no SDK, no network, a sandbox, a tool that cannot run in this kind of thread.
-- A hook or the docs check blocked you and it was wrong, or it blocked for the same cause more than once.
+- The environment stopped the work: no SDK, no network, a sandbox, a tool that cannot run in this kind of session.
+- A hook or the docs check blocked you and it was wrong, or it blocked for the same cause more than once. The hook blocks for: a write outside a role's lane; a write to the installed files (`docs/_tools/`, `docs/_templates/`); a role that left no document; a failing or crashing docs check or git check; a project that is not adapted to this version.
 - A check passed and the problem it exists for was there.
 - **The Brain corrected the team**: "this is wrong", "you should have asked", "why did nobody do this". This is the strongest signal, because the team did not see it itself. Always write the entry, with the Brain's words.
 
@@ -36,10 +36,10 @@ Ask yourself four questions. If every answer is "no", write nothing and say noth
 
 ## Telling the Brain
 - Say it in your report, in one line per entry: what went wrong and what you did instead.
-- `docs/status.md` lists the open entries.
+- The board (`docs/status.md`) lists the open entries.
 - `python3 docs/_tools/check_docs.py --feedback` prints every open entry and the hook's blocks as one text. The Brain sends that text to the maintainer of wolfpack: the band's Feedback tab copies it and opens the issue form of the plugin's repository. After that the Brain, or a role on the Brain's word, sets the entries to `sent`; `fixed` when a new version solves it; `dropped` when it was not a problem of wolfpack.
 
 ## Rules
-- Never change the plugin's files, the hook or the checker in `docs/_tools/` to get past a problem. Write the entry.
+- Never change the plugin's files, the hook, the checker in `docs/_tools/` or a template in `docs/_templates/` to get past a problem. The hook blocks the edit. A template that does not fit is never fixed by an edit: write the entry.
 - A project's own wish to work differently is not feedback. It is a row in `docs/memory.md`.
 - An entry does not replace the work. Finish what you can, say what you could not.
