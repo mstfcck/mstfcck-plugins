@@ -7,7 +7,7 @@ import { atom, read, update } from 'claude-code'
 import type { AgentInfo, EngineInterface, Register } from 'claude-code'
 
 import type { BandAgent, BandBoard, BandView } from '../types'
-import { tableSvg, tilesSvg } from './band-svg'
+import { stripSvg, stripWidths, tableSvg, tilesSvg } from './band-svg'
 import type { Column, Tile, Tone } from './band-svg'
 
 const agents = atom({ plugin: 'wolfpack', key: 'agents' } as const, [])
@@ -15,15 +15,19 @@ const isHidden = atom({ plugin: 'wolfpack', key: 'isHidden' } as const, false)
 const lead = atom({ plugin: 'wolfpack', key: 'lead' } as const, { model: '', usd: 0, context: 0 })
 const board = atom({ plugin: 'wolfpack', key: 'board' } as const, null)
 const version = atom({ plugin: 'wolfpack', key: 'version' } as const, '')
-const view = atom({ plugin: 'wolfpack', key: 'view' } as const, { tab: 'board', isCompact: false })
+const view = atom({ plugin: 'wolfpack', key: 'view' } as const, { tab: 'board', isCompact: false, isAll: false })
+// The document the Brain opened from a list, shown in a pane.
+const doc = atom({ plugin: 'wolfpack', key: 'doc' } as const, null)
 
 const COMMAND = 'wolfpack-band'
+const PANE = 'wolfpack-document'
 const RUNNING = ['pending', 'running', 'waiting']
 const SEP = '  ·  '
 const TABS = ['board', 'agents', 'features', 'feedback'] as const
 const LABELS = { board: 'Board', agents: 'Agents', features: 'Features', feedback: 'Feedback' } as const
-// Where feedback about wolfpack itself goes: the issues of the plugin's own repository.
-const ISSUES = 'https://github.com/mstfcck/mstfcck-plugins/issues/new'
+// The plugin's own repository. Feedback about wolfpack itself goes to its issues.
+const REPO = 'https://github.com/mstfcck/mstfcck-plugins'
+const ISSUES = `${REPO}/issues/new`
 // A feature that is further in the workflow comes first; an idea nobody works on comes last.
 const STAGES = ['verifying', 'building', 'designing', 'approved', 'evaluating', 'idea']
 const stage = (status: string) => (STAGES.indexOf(status) + STAGES.length + 1) % (STAGES.length + 1)
@@ -96,13 +100,15 @@ const parseBoard = (text: string, version: string): BandBoard => ({
   entries: rows(section(text, 'wolfpack feedback')).map(cells => ({
     // The cell is a link: ["Title"](path). The title is what went wrong, in one line.
     title: (/^\["?(.*?)"?\]\(/.exec(cells[0] ?? '')?.[1] ?? cells[0] ?? '').slice(0, 70),
+    path: /\]\(([^)]+)\)$/.exec(cells[0] ?? '')?.[1] ?? '',
     kind: cells[1] ?? '',
     severity: cells[2] ?? '',
     created: cells[3] ?? '',
   })),
   features: rows(section(text, 'Features')).map(cells => ({
     // The cell is a link: ["Title"](path/name.md). The file name is the feature's name.
-    name: (/\/([^/]+)\.md\)$/.exec(cells[0] ?? '')?.[1] ?? cells[0] ?? '').slice(0, 30),
+    name: (/\/([^/]+)\.md\)$/.exec(cells[0] ?? '')?.[1] ?? cells[0] ?? '').slice(0, 40),
+    path: /\]\(([^)]+)\)$/.exec(cells[0] ?? '')?.[1] ?? '',
     status: cells[1] ?? '',
     size: cells[2] ?? '-',
   })),
@@ -208,7 +214,7 @@ export const register: Register = on => {
     const now = await $.clock.now()
     const self = await read($, lead)
     const release = await read($, version)
-    const look: BandView = (await read($, view)) || { tab: 'board', isCompact: false }
+    const look: BandView = (await read($, view)) || { tab: 'board', isCompact: false, isAll: false }
     const running = list.filter(a => !a.endedAt)
     const usd = list.reduce((n, a) => n + a.usd, 0)
     const features = [...(state?.features ?? [])].sort((a, b) => stage(a.status) - stage(b.status))
@@ -219,7 +225,7 @@ export const register: Register = on => {
     const name = (
       <Box flexDirection="row" gap={1}>
         <Text color="suggestion">●</Text>
-        <Text bold>{`wolfpack${release ? ` ${release}` : ''}`}</Text>
+        <Link href={REPO} label={`Wolfpack${release ? ` ${release}` : ''}`} />
       </Box>
     )
 
@@ -287,30 +293,118 @@ export const register: Register = on => {
     ]
 
     // The header, the line and the table's heading take rows; the table's rows take what is left, six at most.
-    const room = Math.max(1, Math.min(6, e.props.maxRows - 4))
+    // "Show all" lifts the limit: a band taller than its room scrolls.
+    const room = look.isAll ? 200 : Math.max(1, Math.min(6, e.props.maxRows - 4))
     const shown = [...running, ...list.filter(a => a.endedAt).reverse()].slice(0, room)
     const agentTable: Column[] = [
       {
         key: 'state',
-        label: 'state',
+        label: 'State',
         cells: shown.map(a => (a.endedAt ? (a.status === 'completed' ? 'done' : a.status) : 'works')),
         tones: shown.map(a => (a.endedAt ? undefined : 'suggestion')),
       },
-      { key: 'role', label: 'role', cells: shown.map(a => a.role) },
-      { key: 'model', label: 'model', cells: shown.map(a => a.model || '-') },
-      { key: 'task', label: 'task', cells: shown.map(a => a.task || '-'), isWide: true },
-      { key: 'tokens', label: 'tokens', cells: shown.map(a => count(a.tokens)) },
-      { key: 'cost', label: 'cost', cells: shown.map(a => money(a.usd)) },
-      { key: 'time', label: 'time', cells: shown.map(a => span((a.endedAt || now) - a.startedAt)) },
+      { key: 'role', label: 'Role', cells: shown.map(a => a.role) },
+      { key: 'model', label: 'Model', cells: shown.map(a => a.model || '-') },
+      { key: 'task', label: 'Task', cells: shown.map(a => a.task || '-'), isWide: true },
+      { key: 'tokens', label: 'Tokens', cells: shown.map(a => count(a.tokens)) },
+      { key: 'cost', label: 'Cost', cells: shown.map(a => money(a.usd)) },
+      { key: 'time', label: 'Time', cells: shown.map(a => span((a.endedAt || now) - a.startedAt)) },
     ]
+    const featureRows = features.slice(0, room)
     const entries = state?.entries ?? []
     const entryRows = entries.slice(0, room)
-    const feedbackTable: Column[] = [
-      { key: 'entry', label: 'entry', cells: entryRows.map(x => x.title), isWide: true },
-      { key: 'kind', label: 'kind', cells: entryRows.map(x => x.kind) },
-      { key: 'severity', label: 'severity', cells: entryRows.map(x => x.severity || '-') },
-      { key: 'created', label: 'created', cells: entryRows.map(x => x.created) },
-    ]
+
+    // A graphical surface has a proportional font: text columns do not line up there, so the tiles and tables are drawings.
+    const { Svg } = e.surface === 'desktop' ? $.ui.resolve(e) : { Svg: undefined }
+    const rule = !Svg && (
+      <Text dimColor wrap="truncate-end">
+        {'─'.repeat(e.props.bodyColumns)}
+      </Text>
+    )
+    // Under a table that leaves rows out: one press shows them all, the next goes back.
+    const more = (rows: number, total: number) =>
+      (total > rows || (look.isAll && total > 6)) && (
+        <Box flexDirection="row">
+          <Button
+            key="all"
+            plain
+            dimColor
+            label={look.isAll ? 'Show fewer' : `+${total - rows} more  ·  Show all ${total}`}
+            onPress={() => update($, view, old => ({ ...old, isAll: !old.isAll }))}
+          />
+        </Box>
+      )
+    const table = (columns: Column[], rows: number, total: number, empty: string) =>
+      rows === 0 ? (
+        <Text dimColor>{empty}</Text>
+      ) : (
+        <Box flexDirection="column">
+          {Svg ? (
+            <Svg source={tableSvg(columns)} alt={Array.from({ length: rows }, (_, row) => columns.map(c => c.cells[row]).join(' ')).join('; ')} />
+          ) : (
+            <Box flexDirection="row" gap={3}>
+              {columns.map(c => (
+                <Box key={c.key} flexDirection="column">
+                  <Text dimColor>{c.label}</Text>
+                  {c.cells.map((cell, i) => (
+                    <Text color={c.tones?.[i]} wrap="truncate-end">
+                      {cell}
+                    </Text>
+                  ))}
+                </Box>
+              ))}
+            </Box>
+          )}
+          {more(rows, total)}
+        </Box>
+      )
+
+    // A document of the project, shown in a pane beside the conversation.
+    const open = async (title: string, path: string) => {
+      const root = (await $.session.repo().catch(() => null))?.root ?? (await $.session.cwd())
+      await update($, doc, () => ({ title, file: `${root}/docs/${path}` }))
+      const opened = await $.ui.open({ id: PANE, title }).catch(() => ({ isPlaced: false }))
+
+      if (!opened.isPlaced) {
+        $.ui.toast(`wolfpack: this surface shows no pane. The document is docs/${path}`)
+      }
+    }
+    // A list: each row is a button that opens its document, then the other columns at the right, each ending at the same edge.
+    const listOf = (first: string, items: { key: string; title: string; path: string }[], right: Column[], total: number, empty: string) => {
+      const widths = stripWidths(right)
+      const strip = (texts: string[], isHeading: boolean) =>
+        Svg ? (
+          <Svg source={stripSvg(texts, widths, isHeading)} alt={texts.join(' ')} />
+        ) : (
+          <Box flexDirection="row" gap={2}>
+            {texts.map((text, i) => (
+              <Box width={Math.max(...[right[i]?.label ?? '', ...(right[i]?.cells ?? [])].map(x => x.length))} justifyContent="flex-end">
+                <Text dimColor={isHeading}>{text}</Text>
+              </Box>
+            ))}
+          </Box>
+        )
+
+      return items.length === 0 ? (
+        <Text dimColor>{empty}</Text>
+      ) : (
+        <Box flexDirection="column">
+          <Box flexDirection="row" alignItems="center">
+            <Text dimColor>{first}</Text>
+            <Box flexGrow={1} />
+            {strip(right.map(c => c.label), true)}
+          </Box>
+          {items.map((item, row) => (
+            <Box key={`row-${item.key}`} flexDirection="row" alignItems="center">
+              <Button key={`open-${item.key}`} plain label={item.title} onPress={() => open(item.title, item.path)} />
+              <Box flexGrow={1} />
+              {strip(right.map(c => c.cells[row] ?? ''), false)}
+            </Box>
+          ))}
+          {more(items.length, total)}
+        </Box>
+      )
+    }
     // The report is the text of every open entry. The Brain reads it in the issue form before it is sent: nothing is posted from here.
     const copyReport = async () => {
       const root = (await $.session.repo().catch(() => null))?.root ?? (await $.session.cwd())
@@ -324,51 +418,47 @@ export const register: Register = on => {
         return
       }
       const done = await $.ui.copy({ text: report.stdout, surface: e.surface })
-      $.ui.toast(done.isCopied ? 'Feedback report copied. Paste it into the GitHub issue.' : `Copy failed: ${done.reason}`)
+      $.ui.toast(done.isCopied ? 'Feedback report copied. Read it before you send it.' : `Copy failed: ${done.reason}`)
     }
-    const featureRows = features.slice(0, room)
-    const featureTable: Column[] = [
-      { key: 'feature', label: 'feature', cells: featureRows.map(f => f.name) },
-      { key: 'status', label: 'status', cells: featureRows.map(f => f.status) },
-      { key: 'size', label: 'size', cells: featureRows.map(f => f.size) },
-    ]
-
-    // A graphical surface has a proportional font: text columns do not line up there, so the tiles and tables are one SVG each.
-    const { Svg } = e.surface === 'desktop' ? $.ui.resolve(e) : { Svg: undefined }
-    const table = (columns: Column[], rows: number, total: number, empty: string) =>
-      rows === 0 ? (
-        <Text dimColor>{empty}</Text>
-      ) : Svg ? (
-        <Svg
-          source={tableSvg(columns, total - rows)}
-          alt={Array.from({ length: rows }, (_, row) => columns.map(c => c.cells[row]).join(' ')).join('; ')}
-        />
-      ) : (
-        <Box flexDirection="column">
-          <Box flexDirection="row" gap={3}>
-            {columns.map(c => (
-              <Box key={c.key} flexDirection="column">
-                <Text dimColor>{c.label}</Text>
-                {c.cells.map((cell, i) => (
-                  <Text color={c.tones?.[i]} wrap="truncate-end">
-                    {cell}
-                  </Text>
-                ))}
-              </Box>
-            ))}
-          </Box>
-          {total > rows && <Text dimColor>{`+${total - rows} more`}</Text>}
-        </Box>
-      )
 
     const body =
       look.tab === 'agents' ? (
         table(agentTable, shown.length, list.length, 'No agent has run in this session.')
       ) : look.tab === 'features' ? (
-        table(featureTable, featureRows.length, features.length, 'No feature is in work.')
+        listOf(
+          'Feature',
+          featureRows.map(f => ({ key: f.name, title: f.name, path: f.path })),
+          [
+            { key: 'status', label: 'Status', cells: featureRows.map(f => f.status) },
+            { key: 'size', label: 'Size', cells: featureRows.map(f => f.size) },
+          ],
+          features.length,
+          'No feature is in work.',
+        )
       ) : look.tab === 'feedback' ? (
         <Box flexDirection="column" gap={Svg ? 1 : 0}>
-          {table(feedbackTable, entryRows.length, entries.length, 'No open feedback about wolfpack itself.')}
+          {listOf(
+            'Entry',
+            entryRows.map((x, i) => ({ key: String(i), title: x.title, path: x.path })),
+            [
+              { key: 'kind', label: 'Kind', cells: entryRows.map(x => x.kind) },
+              { key: 'severity', label: 'Severity', cells: entryRows.map(x => x.severity || '-') },
+              { key: 'created', label: 'Created', cells: entryRows.map(x => x.created) },
+            ],
+            entries.length,
+            'No open feedback about wolfpack itself.',
+          )}
+          {entries.length > 0 && (
+            <Box flexDirection="column" borderStyle="round" borderColor="warning" paddingX={1}>
+              <Text bold color="warning">
+                ⚠ Read every entry before you send it
+              </Text>
+              <Text color="warning">
+                An AI wrote these entries and can make mistakes. Feedback is about wolfpack only. Make sure that no entry holds code, file
+                names, data, names or secrets of your own project. Open an entry to read it, and correct it first.
+              </Text>
+            </Box>
+          )}
           <Box flexDirection="row" alignItems="center" gap={2}>
             {entries.length > 0 && <Button key="copy-report" label="Copy report" onPress={copyReport} />}
             <Link href={`${ISSUES}?title=${encodeURIComponent(`wolfpack ${release} feedback`)}`} label="Open a GitHub issue" />
@@ -403,19 +493,28 @@ export const register: Register = on => {
               key={tab}
               label={LABELS[tab] + (tab === 'feedback' && state?.feedback ? ` ${state.feedback}` : '')}
               {...(look.tab === tab ? { variant: 'primary' as const } : { plain: true as const, dimColor: true })}
-              onPress={() => update($, view, old => ({ ...old, tab }))}
+              onPress={() => update($, view, old => ({ ...old, tab, isAll: false }))}
             />
           ))}
           {state === null && <Text dimColor>no docs system in this folder</Text>}
           <Box flexGrow={1} />
           <Button key="compact" plain label="Compact" onPress={flip} />
         </Box>
-        {!Svg && (
-          <Text dimColor wrap="truncate-end">
-            {'─'.repeat(e.props.bodyColumns)}
-          </Text>
-        )}
+        {rule}
         {body}
+      </Box>
+    )
+  })
+
+  // The document a press on a list opened: its text without the frontmatter.
+  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
+    const { Box, Markdown, Text } = $.ui.resolve(e)
+    const shown = await read($, doc)
+    const text = shown ? await $.fs.read(shown.file).catch(() => '') : ''
+
+    return (
+      <Box flexDirection="column">
+        {text ? <Markdown text={text.replace(/^---\n[\s\S]*?\n---\n/, '')} /> : <Text dimColor>The document could not be read.</Text>}
       </Box>
     )
   })

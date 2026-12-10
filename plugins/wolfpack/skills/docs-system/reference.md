@@ -60,6 +60,7 @@ Form errors:
 - status or extra key not in the template's list; missing section; document over its line limit;
 - a template placeholder line left unfilled; a broken link to another file;
 - a research or market document that is `current` but not updated for more than 183 days;
+- an open feedback entry that names a file of the project (feedback leaves the project);
 - an index out of date.
 
 Stage-gate errors (a feature's `status` must be backed by documents):

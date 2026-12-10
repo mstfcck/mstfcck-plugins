@@ -27,8 +27,11 @@ const BOARD = {
   blockers: 1,
   tools: 0,
   feedback: 1,
-  entries: [{ title: 'The hook blocked a docs-only role wrongly', kind: 'check-wrong', severity: 'medium', created: '2026-12-03' }],
-  features: [{ name: 'export-csv', status: 'building', size: 'M' }],
+  entries: [{ title: 'The hook blocked a docs-only role wrongly', path: 'wolfpack/feedback/20261203/hook-blocked.md', kind: 'check-wrong', severity: 'medium', created: '2026-12-03' }],
+  features: [
+    { name: 'export-csv', path: 'backlog/features/20261201/export-csv.md', status: 'building', size: 'M' },
+    ...Array.from({ length: 7 }, (_, i) => ({ name: `idea-${i}`, path: `backlog/features/20261201/idea-${i}.md`, status: 'idea', size: 'S' })),
+  ],
 }
 
 const STATUS = `---
@@ -60,7 +63,7 @@ None.
 - Open issues: 1
 `
 
-const stateOf = (view: { tab: string; isCompact: boolean }) => (_: unknown, e: { key: string }) => ({
+const stateOf = (view: { tab: string; isCompact: boolean; isAll?: boolean }) => (_: unknown, e: { key: string }) => ({
   value: {
     value:
       e.key === 'agents' ? AGENTS : e.key === 'lead' ? LEAD : e.key === 'board' ? BOARD : e.key === 'version' ? VERSION : e.key === 'view' ? view : false,
@@ -81,7 +84,7 @@ test('the board tab shows each figure as a tile', async ($, on) => {
   const all = await texts(ui)
   const tile = (label: string) => from(all, label, 3)
 
-  expect(all).toContain('wolfpack 0.20.0')
+  expect((await ui.find({ type: 'Link' }))?.props).toMatchObject({ label: 'Wolfpack 0.20.0', href: 'https://github.com/mstfcck/mstfcck-plugins' })
   expect(tile('waits for you')).toEqual(['waits for you', '2', 'to decide'])
   expect(tile('blockers')).toEqual(['blockers', '1', 'open flags'])
   expect(tile('lead')).toEqual(['lead', '$2.58', 'fable-5-2  ·  41% context'])
@@ -123,25 +126,36 @@ test('the agents tab is a table, the working agent first', async ($, on) => {
   const all = await texts(ui)
   const column = (label: string) => from(all, label, 3)
 
-  expect(column('state')).toEqual(['state', 'works', 'done'])
-  expect(column('role')).toEqual(['role', 'code-reviewer', 'developer'])
-  expect(column('model')).toEqual(['model', 'opus-5-5', 'sonnet-5-5'])
-  expect(column('tokens')).toEqual(['tokens', '1.25M', '41k'])
-  expect(column('time')).toEqual(['time', '1m 10s', '1m 5s'])
+  expect(column('State')).toEqual(['State', 'works', 'done'])
+  expect(column('Role')).toEqual(['Role', 'code-reviewer', 'developer'])
+  expect(column('Model')).toEqual(['Model', 'opus-5-5', 'sonnet-5-5'])
+  expect(column('Tokens')).toEqual(['Tokens', '1.25M', '41k'])
+  expect(column('Time')).toEqual(['Time', '1m 10s', '1m 5s'])
   await ui.unmount()
 })
 
-test('the features tab is a table', async ($, on) => {
-  on('state.get', stateOf({ tab: 'features', isCompact: false }))
+test('the features tab lists the features, the one in work first, each a button, with the rest behind Show all', async ($, on) => {
+  let isAll = false
+  on('state.get', (_, e) => stateOf({ tab: 'features', isCompact: false, isAll })(_, e))
   on('clock.now', () => ({ value: 70000 }))
 
-  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  const all = await texts(ui)
+  const mounted = async () => {
+    const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+    const found = { all: await texts(ui), rows: (await ui.findAll({ type: 'Button' })).filter(x => x.key?.startsWith('open-')).map(x => x.props.label), more: (await ui.find({ type: 'Button', key: 'all' }))?.props.label }
+    await ui.unmount()
 
-  for (const text of ['feature', 'export-csv', 'building', 'M']) {
-    expect(all).toContain(text)
+    return found
   }
-  await ui.unmount()
+
+  const some = await mounted()
+  expect(some.all.slice(2, 7)).toEqual(['Feature', 'Status', 'Size', 'building', 'M'])
+  expect(some.rows).toEqual(['export-csv', 'idea-0', 'idea-1', 'idea-2'])
+  expect(some.more).toBe('+4 more  ·  Show all 8')
+
+  isAll = true
+  const every = await mounted()
+  expect(every.rows).toHaveLength(8)
+  expect(every.more).toBe('Show fewer')
 })
 
 // A started session in /repo: the board comes from STATUS, the lead from the session, and no agent has run.
@@ -179,10 +193,11 @@ test('the feedback tab lists the open entries, copies the report and links to th
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   const all = await texts(ui)
 
-  expect(from(all, 'entry', 2)).toEqual(['entry', 'The hook blocked a docs-only role wrongly'])
-  expect(from(all, 'kind', 2)).toEqual(['kind', 'check-wrong'])
+  expect(all.slice(2, 9)).toEqual(['Entry', 'Kind', 'Severity', 'Created', 'check-wrong', 'medium', '2026-12-03'])
+  expect((await ui.find({ type: 'Button', key: 'open-0' }))?.props.label).toBe('The hook blocked a docs-only role wrongly')
+  expect(all).toContain('⚠ Read every entry before you send it')
   expect((await ui.find({ type: 'Button', key: 'feedback' }))?.props.label).toBe('Feedback 1')
-  expect((await ui.find({ type: 'Link' }))?.props.href).toBe(
+  expect((await ui.findAll({ type: 'Link' }))[1]?.props.href).toBe(
     'https://github.com/mstfcck/mstfcck-plugins/issues/new?title=wolfpack%200.20.0%20feedback',
   )
   await ui.press({ key: 'copy-report' })
@@ -196,25 +211,32 @@ test('Compact makes the band one line, and Details opens it again', async ($, on
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
 
   await ui.press({ key: 'compact' })
-  expect(await texts(ui)).toEqual(['●', 'wolfpack 9.9.9', 'waits for you 1', 'blockers 0', 'lead $1.50', 'context 12%', 'agents 0 working'])
+  expect(await texts(ui)).toEqual(['●', 'waits for you 1', 'blockers 0', 'lead $1.50', 'context 12%', 'agents 0 working'])
   await ui.press({ key: 'details' })
   expect(await texts(ui)).toContain('tools not ready')
   await ui.unmount()
 })
 
 test('a session start reads the board, the lead model and the cost', async ($, on) => {
+  const opened: string[] = []
+  on('ui.open', (_, e) => {
+    opened.push(`${e.id}: ${e.title}`)
+
+    return { value: { isPlaced: true } }
+  })
   await start($, on)
 
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   const all = await texts(ui)
 
-  expect(all).toContain('wolfpack 9.9.9')
+  expect((await ui.find({ type: 'Link' }))?.props.label).toBe('Wolfpack 9.9.9')
   expect(from(all, 'waits for you', 2)[1]).toBe('1')
   expect(from(all, 'blockers', 2)[1]).toBe('0')
   expect(from(all, 'tools not ready', 2)[1]).toBe('1')
   expect(from(all, 'lead', 3)).toEqual(['lead', '$1.50', 'fable-5-2  ·  12% context'])
   await ui.press({ key: 'features' })
-  expect(await texts(ui)).toContain('note-search')
+  await ui.press({ key: 'open-note-search' })
+  expect(opened).toEqual(['wolfpack-document: note-search'])
   await ui.unmount()
 })
 
@@ -226,7 +248,6 @@ test('with no docs system and no agent the band is one line', async ($, on) => {
 
     expect(await texts(ui)).toEqual([
       '●',
-      'wolfpack',
       'no docs system in this folder',
       'lead $0.00',
     ])

@@ -9,7 +9,7 @@ max_lines: 60
 ---
 # <What went wrong, in one line>
 
-Feedback about wolfpack itself, not about the product. Write it so that a person who has never seen this project can understand it and fix the plugin. No code, data, names or secrets of the project.
+Feedback about wolfpack itself, not about the product. Write it so that a person who has never seen this project can understand it and fix the plugin. No code, file names, feature names, data, names or secrets of the project.
 
 ## Summary
 Severity: <blocking | high | normal | low>  ·  Found by: <the role | the hook | the docs check | the Brain>

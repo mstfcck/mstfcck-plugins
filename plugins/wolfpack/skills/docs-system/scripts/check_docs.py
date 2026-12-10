@@ -180,6 +180,13 @@ def scan(root, templates, today):
             errors.append(f"{rel}: 'current' but not updated for {(today - updated).days} days. Re-check it, or set status 'outdated'.")
         if meta.get("type") == "privacy-baseline" and meta.get("status") == "approved" and updated and (today - updated).days > STALE_DAYS:
             warnings.append(f"{rel}: not re-checked for {(today - updated).days} days. Laws change: re-check 'Laws that apply' against the official sources.")
+        if meta.get("type") == "feedback" and meta.get("status") == "open":
+            # Feedback leaves the project. A path that exists here, other than a fixed wolfpack document, is project content.
+            named = sorted({p for p in (x.rstrip(".") for x in re.findall(r"[\w.-]+(?:/[\w.-]+)+", body))
+                            if (root / p).exists() and not p.startswith(".git/") and (not p.startswith("docs/") or re.search(r"/\d{8}/|/competitors/", p))})
+            if named:
+                errors.append(f"{rel}: names {', '.join(named[:3])}: a file of this project. Feedback leaves the project. "
+                              "Describe it in general words (\"a feature document\", \"a screen of the app\").")
         n = long_sentences(body)
         if n:
             warnings.append(f"{rel}: {n} sentence(s) over {MAX_WORDS} words")
@@ -582,6 +589,10 @@ def selftest():
         fb = make("feedback", "docs/wolfpack/feedback/20261203/hook-blocked.md", "open", kind="check-wrong")
         check()
         assert "## wolfpack feedback\n| Entry | Kind" in (root / STATUS).read_text(encoding="utf-8")
+        clean = fb.read_text()
+        fb.write_text(clean + "\nSee docs/_tools/check_docs.py and docs/backlog/features/20261201/sample-feature.md.\n")
+        check("names docs/backlog/features/20261201/sample-feature.md: a file of this project")
+        fb.write_text(clean)
         report = feedback_report(root)
         assert "Open entries: 1" in report and "## 1. feedback" in report and "### Suggested change" in report and "## Hook blocks" in report, report
         fb.write_text(fb.read_text().replace("kind: check-wrong", "kind: other"))
