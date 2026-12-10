@@ -1,4 +1,5 @@
 import { expect, test } from 'claude-code/testing'
+import type { TestBody } from 'claude-code/testing'
 
 const BAND = {
   plugin: 'wolfpack',
@@ -58,36 +59,68 @@ None.
 - Open issues: 1
 `
 
-test('the band shows the board, the lead and each agent with its model', async ($, on) => {
-  on('state.get', (_, e) => ({
-    value: {
-      value: e.key === 'agents' ? AGENTS : e.key === 'lead' ? LEAD : e.key === 'board' ? BOARD : e.key === 'version' ? VERSION : false,
-      version: 1,
-    },
-  }))
+const stateOf = (view: { tab: string; isCompact: boolean }) => (_: unknown, e: { key: string }) => ({
+  value: {
+    value:
+      e.key === 'agents' ? AGENTS : e.key === 'lead' ? LEAD : e.key === 'board' ? BOARD : e.key === 'version' ? VERSION : e.key === 'view' ? view : false,
+    version: 1,
+  },
+})
+
+// A label (its last use: a tab can have the same name) and the texts drawn after it: a tile is three texts, a column is its heading and one text for each row.
+const texts = async (ui: { findAll: (q: { type: 'Text' }) => Promise<{ text?: string }[]> }) =>
+  (await ui.findAll({ type: 'Text' })).map(x => x.text)
+const from = (all: (string | undefined)[], label: string, n: number) => all.slice(all.lastIndexOf(label), all.lastIndexOf(label) + n)
+
+test('the board tab shows each figure as a tile', async ($, on) => {
+  on('state.get', stateOf({ tab: 'board', isCompact: false }))
   on('clock.now', () => ({ value: 70000 }))
 
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
-    const line = async (text: RegExp) => (await ui.find({ type: 'Text', text }))?.text
+    const all = await texts(ui)
+    const tile = (label: string) => from(all, label, 3)
 
-    expect(await line(/^wolfpack/)).toBe(
-      'wolfpack 0.20.0  ·  waits for you: 2  ·  blockers: 1  ·  tools not ready: 0  ·  feedback: 1',
-    )
-    expect(await line(/^features/)).toBe('features  ·  export-csv: building (M)')
-    expect(await line(/^lead/)).toBe('lead (fable-5-2)  ·  $2.58  ·  context 41%')
-    expect(await line(/^agents/)).toBe('agents  ·  1 working, 1 done  ·  1.29M tokens  ·  $0.52')
-    expect(await line(/^works/)).toBe(
-      'works code-reviewer (opus-5-5): review the branch  ·  1.25M tokens  ·  $0.40  ·  1m 10s',
-    )
-    expect(await line(/^done/)).toBe(
-      'done developer (sonnet-5-5): add the slug command  ·  41k tokens  ·  $0.12  ·  1m 5s',
-    )
+    expect(all).toContain('wolfpack 0.20.0')
+    expect(tile('waits for you')).toEqual(['waits for you', '2', 'decisions and reviews'])
+    expect(tile('blockers')).toEqual(['blockers', '1', 'and open flags'])
+    expect(tile('lead')).toEqual(['lead', '$2.58', 'fable-5-2  ·  context 41%'])
+    expect(tile('agents')).toEqual(['agents', '1 working', '1 done  ·  1.29M tokens  ·  $0.52'])
     await ui.unmount()
   }
 })
 
-test('a session start reads the board, the lead model and the cost', async ($, on) => {
+test('the agents tab is a table, the working agent first', async ($, on) => {
+  on('state.get', stateOf({ tab: 'agents', isCompact: false }))
+  on('clock.now', () => ({ value: 70000 }))
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  const all = await texts(ui)
+  const column = (label: string) => from(all, label, 3)
+
+  expect(column('state')).toEqual(['state', 'works', 'done'])
+  expect(column('role')).toEqual(['role', 'code-reviewer', 'developer'])
+  expect(column('model')).toEqual(['model', 'opus-5-5', 'sonnet-5-5'])
+  expect(column('tokens')).toEqual(['tokens', '1.25M', '41k'])
+  expect(column('time')).toEqual(['time', '1m 10s', '1m 5s'])
+  await ui.unmount()
+})
+
+test('the features tab is a table', async ($, on) => {
+  on('state.get', stateOf({ tab: 'features', isCompact: false }))
+  on('clock.now', () => ({ value: 70000 }))
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  const all = await texts(ui)
+
+  for (const text of ['feature', 'export-csv', 'building', 'M']) {
+    expect(all).toContain(text)
+  }
+  await ui.unmount()
+})
+
+// A started session in /repo: the board comes from STATUS, the lead from the session, and no agent has run.
+const start = async ($: Parameters<TestBody>[0], on: Parameters<TestBody>[1]) => {
   on('command.register', () => ({ value: { command: 'wolfpack-band' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('clock.now', () => ({ value: 1000 }))
@@ -101,15 +134,33 @@ test('a session start reads the board, the lead model and the cost', async ($, o
   on('fs.read', (_, e) => ({ value: e.path.endsWith('plugin.json') ? '{"version":"9.9.9"}' : STATUS }))
 
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
+}
+
+test('Compact makes the band one line, and Details opens it again', async ($, on) => {
+  await start($, on)
 
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  const line = async (text: RegExp) => (await ui.find({ type: 'Text', text }))?.text
 
-  expect(await line(/^wolfpack/)).toBe(
-    'wolfpack 9.9.9  ·  waits for you: 1  ·  blockers: 0  ·  tools not ready: 1  ·  feedback: 0',
-  )
-  expect(await line(/^features/)).toBe('features  ·  note-search: evaluating (S)')
-  expect(await line(/^lead/)).toBe('lead (fable-5-2)  ·  $1.50  ·  context 12%')
+  await ui.press({ key: 'compact' })
+  expect(await texts(ui)).toEqual(['●', 'wolfpack 9.9.9', 'waits for you 1', 'blockers 0', 'lead $1.50', 'context 12%', 'agents 0 working'])
+  await ui.press({ key: 'details' })
+  expect(await texts(ui)).toContain('tools not ready')
+  await ui.unmount()
+})
+
+test('a session start reads the board, the lead model and the cost', async ($, on) => {
+  await start($, on)
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  const all = await texts(ui)
+
+  expect(all).toContain('wolfpack 9.9.9')
+  expect(from(all, 'waits for you', 2)[1]).toBe('1')
+  expect(from(all, 'blockers', 2)[1]).toBe('0')
+  expect(from(all, 'tools not ready', 2)[1]).toBe('1')
+  expect(from(all, 'lead', 3)).toEqual(['lead', '$1.50', 'fable-5-2  ·  context 12%'])
+  await ui.press({ key: 'features' })
+  expect(await texts(ui)).toContain('note-search')
   await ui.unmount()
 })
 
@@ -119,9 +170,12 @@ test('with no docs system and no agent the band is one line', async ($, on) => {
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
 
-    expect((await ui.find({ type: 'Text', text: /^wolfpack/ }))?.text).toBe(
-      'wolfpack  ·  no docs system in this folder  ·  lead  ·  $0.00',
-    )
+    expect(await texts(ui)).toEqual([
+      '●',
+      'wolfpack',
+      'no docs system in this folder',
+      'lead $0.00',
+    ])
     await ui.unmount()
   }
 })

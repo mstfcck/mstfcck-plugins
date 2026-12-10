@@ -6,17 +6,25 @@
 import { atom, read, update } from 'claude-code'
 import type { AgentInfo, EngineInterface, Register } from 'claude-code'
 
-import type { BandAgent, BandBoard } from '../types'
+import type { BandAgent, BandBoard, BandView } from '../types'
 
 const agents = atom({ plugin: 'wolfpack', key: 'agents' } as const, [])
 const isHidden = atom({ plugin: 'wolfpack', key: 'isHidden' } as const, false)
 const lead = atom({ plugin: 'wolfpack', key: 'lead' } as const, { model: '', usd: 0, context: 0 })
 const board = atom({ plugin: 'wolfpack', key: 'board' } as const, null)
 const version = atom({ plugin: 'wolfpack', key: 'version' } as const, '')
+const view = atom({ plugin: 'wolfpack', key: 'view' } as const, { tab: 'board', isCompact: false })
 
 const COMMAND = 'wolfpack-band'
 const RUNNING = ['pending', 'running', 'waiting']
 const SEP = '  ·  '
+const TABS = ['board', 'agents', 'features'] as const
+
+type Tone = 'warning' | 'error' | 'success' | 'suggestion' | undefined
+// One figure of the band: a label, its value and a line under it.
+type Tile = { key: string; label: string; value: string; sub: string; tone?: Tone }
+// One column of a table: the cells of every row, so that the rows line up on every surface.
+type Column = { key: string; label: string; cells: string[]; tones?: Tone[] }
 
 const count = (n: number) =>
   n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n)
@@ -187,88 +195,177 @@ export const register: Register = on => {
       return next(e)
     }
 
-    const { Box, Text } = $.ui.resolve(e)
+    const { Box, Button, Text } = $.ui.resolve(e)
     const now = await $.clock.now()
     const self = await read($, lead)
     const release = await read($, version)
+    const look: BandView = (await read($, view)) || { tab: 'board', isCompact: false }
     const running = list.filter(a => !a.endedAt)
     const usd = list.reduce((n, a) => n + a.usd, 0)
+    const tokens = list.reduce((n, a) => n + a.tokens, 0)
+    const features = state?.features ?? []
+    // bodyColumns counts terminal cells. A graphical surface lays the row out itself.
+    const width = e.surface === 'terminal' ? e.props.bodyColumns : undefined
+    const warn = (n: number, tone: Tone): Tone => (n > 0 ? tone : undefined)
 
-    const head = [
-      `wolfpack${release ? ` ${release}` : ''}`,
-      ...(state
-        ? [
-            `waits for you: ${state.waiting}`,
-            `blockers: ${state.blockers}`,
-            `tools not ready: ${state.tools}`,
-            `feedback: ${state.feedback}`,
-          ]
-        : ['no docs system in this folder']),
-    ].join(SEP)
-    const leadRow =
-      `lead${self.model ? ` (${self.model})` : ''}` +
-      SEP +
-      money(self.usd) +
-      (self.context ? `${SEP}context ${Math.round(self.context)}%` : '')
-    const agentRow =
-      `agents${SEP}${running.length} working, ${list.length - running.length} done` +
-      SEP +
-      `${count(list.reduce((n, a) => n + a.tokens, 0))} tokens${SEP}${money(usd)}`
+    const name = (
+      <Box flexDirection="row" gap={1}>
+        <Text color="suggestion">●</Text>
+        <Text bold>{`wolfpack${release ? ` ${release}` : ''}`}</Text>
+      </Box>
+    )
 
     // No docs system and no agent: one line, so the Brain sees that wolfpack is loaded and what the session costs.
     if (state === null && list.length === 0) {
       return (
-        <Text dimColor>
-          {head}
-          {SEP}
-          {leadRow}
-        </Text>
+        <Box flexDirection="row" gap={2} width={width}>
+          {name}
+          <Text dimColor>no docs system in this folder</Text>
+          <Text dimColor>{`lead ${money(self.usd)}`}</Text>
+        </Box>
       )
     }
 
-    if (e.props.isCollapsed) {
+    const flip = () => update($, view, old => ({ ...old, isCompact: !old.isCompact }))
+
+    if (look.isCompact || e.props.isCollapsed) {
+      const cells: { key: string; text: string; tone?: Tone }[] = [
+        ...(state
+          ? [
+              { key: 'waits', text: `waits for you ${state.waiting}`, tone: warn(state.waiting, 'warning') },
+              { key: 'blockers', text: `blockers ${state.blockers}`, tone: warn(state.blockers, 'error') },
+            ]
+          : []),
+        { key: 'lead', text: `lead ${money(self.usd)}` },
+        ...(self.context ? [{ key: 'context', text: `context ${Math.round(self.context)}%` }] : []),
+        { key: 'agents', text: `agents ${running.length} working`, tone: warn(running.length, 'suggestion') },
+      ]
+
       return (
-        <Text dimColor>
-          {`wolfpack${SEP}`}
-          {state ? `waits for you: ${state.waiting}${SEP}` : ''}
-          {leadRow}
-          {SEP}
-          {`agents ${running.length} working ${money(usd)}`}
-        </Text>
+        <Box flexDirection="row" alignItems="center" gap={2} width={width}>
+          {name}
+          {cells.map(c => (
+            <Text color={c.tone} dimColor={!c.tone}>
+              {c.text}
+            </Text>
+          ))}
+          <Box flexGrow={1} />
+          <Button key="details" plain label="Details" onPress={flip} />
+        </Box>
       )
     }
 
-    const features = state?.features ?? []
-    const featureRow =
-      'features' +
-      SEP +
-      features
-        .slice(0, 3)
-        .map(f => `${f.name}: ${f.status} (${f.size})`)
-        .join(SEP) +
-      (features.length > 3 ? `${SEP}+${features.length - 3} more` : '')
+    const tiles: Tile[] = [
+      ...(state
+        ? [
+            { key: 'waits', label: 'waits for you', value: String(state.waiting), sub: 'decisions and reviews', tone: warn(state.waiting, 'warning') },
+            { key: 'blockers', label: 'blockers', value: String(state.blockers), sub: 'and open flags', tone: warn(state.blockers, 'error') },
+            { key: 'tools', label: 'tools not ready', value: String(state.tools), sub: 'gap or to set up', tone: warn(state.tools, 'warning') },
+            { key: 'feedback', label: 'feedback', value: String(state.feedback), sub: 'about wolfpack' },
+          ]
+        : []),
+      {
+        key: 'lead',
+        label: 'lead',
+        value: money(self.usd),
+        sub: [self.model, self.context ? `context ${Math.round(self.context)}%` : ''].filter(Boolean).join(SEP),
+      },
+      {
+        key: 'agents',
+        label: 'agents',
+        value: `${running.length} working`,
+        sub: `${list.length - running.length} done${SEP}${count(tokens)} tokens${SEP}${money(usd)}`,
+        tone: warn(running.length, 'suggestion'),
+      },
+    ]
 
-    // The fixed rows first; the agents take what room is left: working ones, then the latest that ended.
-    const fixed = [head, ...(features.length ? [featureRow] : []), leadRow, ...(list.length ? [agentRow] : [])]
-    const room = Math.max(0, Math.min(5, e.props.maxRows - fixed.length))
+    // The header and the table's heading take three rows; the rows take what is left.
+    const room = Math.max(1, Math.min(8, e.props.maxRows - 3))
     const shown = [...running, ...list.filter(a => a.endedAt).reverse()].slice(0, room)
+    const agentTable: Column[] = [
+      {
+        key: 'state',
+        label: 'state',
+        cells: shown.map(a => (a.endedAt ? (a.status === 'completed' ? 'done' : a.status) : 'works')),
+        tones: shown.map(a => (a.endedAt ? undefined : 'suggestion')),
+      },
+      { key: 'role', label: 'role', cells: shown.map(a => a.role) },
+      { key: 'model', label: 'model', cells: shown.map(a => a.model || '-') },
+      { key: 'task', label: 'task', cells: shown.map(a => a.task || '-') },
+      { key: 'tokens', label: 'tokens', cells: shown.map(a => count(a.tokens)) },
+      { key: 'cost', label: 'cost', cells: shown.map(a => money(a.usd)) },
+      { key: 'time', label: 'time', cells: shown.map(a => span((a.endedAt || now) - a.startedAt)) },
+    ]
+    const featureRows = features.slice(0, room)
+    const featureTable: Column[] = [
+      { key: 'feature', label: 'feature', cells: featureRows.map(f => f.name) },
+      { key: 'status', label: 'status', cells: featureRows.map(f => f.status) },
+      { key: 'size', label: 'size', cells: featureRows.map(f => f.size) },
+    ]
+
+    const table = (columns: Column[], rows: number, total: number, empty: string) =>
+      rows === 0 ? (
+        <Text dimColor>{empty}</Text>
+      ) : (
+        <Box flexDirection="column">
+          <Box flexDirection="row" gap={3}>
+            {columns.map(c => (
+              <Box key={c.key} flexDirection="column">
+                <Text dimColor>{c.label}</Text>
+                {c.cells.map((cell, i) => (
+                  <Text color={c.tones?.[i]} wrap="truncate-end">
+                    {cell}
+                  </Text>
+                ))}
+              </Box>
+            ))}
+          </Box>
+          {total > rows ? <Text dimColor>{`+${total - rows} more`}</Text> : <Box />}
+        </Box>
+      )
+
+    const body =
+      look.tab === 'agents' ? (
+        table(agentTable, shown.length, list.length, 'No agent has run in this session.')
+      ) : look.tab === 'features' ? (
+        table(featureTable, featureRows.length, features.length, 'No feature is in work.')
+      ) : (
+        <Box flexDirection="row" gap={2}>
+          {tiles.map(t => (
+            // Off the terminal the tiles share the row; a width in cells would cut the text there.
+            <Box
+              key={t.key}
+              flexDirection="column"
+              {...(width === undefined ? { flexGrow: 1 } : { width: Math.max(10, Math.floor(width / tiles.length) - 2) })}
+            >
+              <Text dimColor>{t.label}</Text>
+              <Text bold color={t.tone}>
+                {t.value}
+              </Text>
+              <Text dimColor wrap="truncate-end">
+                {t.sub}
+              </Text>
+            </Box>
+          ))}
+        </Box>
+      )
 
     return (
-      <Box flexDirection="column">
-        {fixed.slice(0, Math.max(1, e.props.maxRows)).map(line => (
-          <Text dimColor>{line}</Text>
-        ))}
-        {shown.map(a => (
-          <Text dimColor={Boolean(a.endedAt)}>
-            {a.endedAt ? (a.status === 'completed' ? 'done' : a.status) : 'works'} {a.role}
-            {a.model ? ` (${a.model})` : ''}: {a.task}
-            {SEP}
-            {count(a.tokens)} tokens{SEP}
-            {money(a.usd)}
-            {SEP}
-            {span((a.endedAt || now) - a.startedAt)}
-          </Text>
-        ))}
+      <Box flexDirection="column" width={width}>
+        <Box flexDirection="row" alignItems="center" gap={2}>
+          {name}
+          {TABS.map(tab => (
+            <Button key={tab} plain onPress={() => update($, view, old => ({ ...old, tab }))}>
+              <Text bold={look.tab === tab} dimColor={look.tab !== tab} color={look.tab === tab ? 'suggestion' : undefined}>
+                {tab}
+              </Text>
+            </Button>
+          ))}
+          {state === null ? <Text dimColor>no docs system in this folder</Text> : <Box />}
+          <Box flexGrow={1} />
+          <Button key="compact" plain label="Compact" onPress={flip} />
+        </Box>
+        {body}
       </Box>
     )
   })
