@@ -234,7 +234,7 @@ test('a session start reads the board, the lead model and the cost', async ($, o
   expect(from(all, 'flags', 2)[1]).toBe('1')
   expect(from(all, 'tools', 2)[1]).toBe('1')
   expect(all).toContain('docs check: 2 errors')
-  expect(all).toContain('adapt: project on wolfpack 0.27.1')
+  expect(all).toContain('adapt: the project is on wolfpack 0.27.1, start the adapter')
   expect(from(all, 'lead', 3)).toEqual(['lead', '$1.50', 'fable-5-2  ·  12% context'])
   await ui.press({ key: 'features' })
   await ui.press({ key: 'open-1' })

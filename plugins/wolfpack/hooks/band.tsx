@@ -16,6 +16,8 @@ const isHidden = atom({ plugin: 'wolfpack', key: 'isHidden' } as const, false)
 const lead = atom({ plugin: 'wolfpack', key: 'lead' } as const, { model: '', usd: 0, context: 0 })
 const board = atom({ plugin: 'wolfpack', key: 'board' } as const, null)
 const version = atom({ plugin: 'wolfpack', key: 'version' } as const, '')
+// Module state resets when the module loads again, so it always belongs to the code that runs.
+let loaded: string | undefined
 const view = atom({ plugin: 'wolfpack', key: 'view' } as const, { tab: 'board', isCompact: false, page: 0, list: '' })
 // The document the Brain opened from a list, shown in a pane.
 const doc = atom({ plugin: 'wolfpack', key: 'doc' } as const, null)
@@ -101,11 +103,11 @@ async function readBoard($: EngineInterface, root: string, now: number): Promise
     // Why the project is not on this wolfpack: its version, or installed files that differ. Empty when it is.
     adapt:
       data.wolfpack.project !== data.wolfpack.plugin
-        ? `project on wolfpack ${data.wolfpack.project || 'before 0.29.0'}`
+        ? `the project is on wolfpack ${data.wolfpack.project || 'older than 0.29.0'}, start the adapter`
         : data.wolfpack.differs.length > 0
-          ? `${data.wolfpack.differs.length} installed files differ`
+          ? `${data.wolfpack.differs.length} installed files differ from this wolfpack, start the adapter`
           : data.adaptation.archived > 0 && data.adaptation.status !== 'done'
-            ? `adaptation open: ${data.adaptation.archived} archived`
+            ? `adaptation open, ${data.adaptation.archived} archived files left`
             : '',
     waiting: data.waiting,
     blockers: data.blockers,
@@ -139,9 +141,11 @@ async function refresh($: EngineInterface, withBoard: boolean): Promise<void> {
     if (withBoard) {
       const root = (await $.session.repo().catch(() => null))?.root ?? (await $.session.cwd())
 
-      const manifest = await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`).catch(() => '{}')
-      const release = String(JSON.parse(manifest).version ?? '')
-      await update($, version, () => release)
+      // The version of the code that runs: read once, when this module loaded. A synced plugin's files change on disk when
+      // a new zip is uploaded, but a running session keeps the code it loaded, so reading the file again would show a
+      // version that does not run.
+      loaded ??= String(JSON.parse(await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`).catch(() => '{}')).version ?? '')
+      await update($, version, () => loaded ?? '')
 
       if (!(await $.fs.exists(`${root}/docs/_tools/check_docs.py`))) {
         await update($, board, () => null)
@@ -513,10 +517,15 @@ export const register: Register = on => {
                 />
               ))}
               <Box flexGrow={1} />
-              {state.adapt && <Text color="warning">{`adapt: ${state.adapt}`}</Text>}
-              {state.errors > 0 && <Text color="error">{`docs check: ${state.errors} error${state.errors > 1 ? 's' : ''}`}</Text>}
               <Text dimColor>{`as of ${new Date(state.at).toTimeString().slice(0, 5)}`}</Text>
               <Button key="refresh" plain label="Refresh" onPress={() => refresh($, true)} />
+            </Box>
+          )}
+          {/* The warnings get a line of their own: next to the buttons they had no room and broke into columns. */}
+          {state && (state.adapt || state.errors > 0) && (
+            <Box flexDirection="row" gap={2}>
+              {state.errors > 0 && <Text color="error" wrap="truncate-end">{`docs check: ${state.errors} error${state.errors > 1 ? 's' : ''}`}</Text>}
+              {state.adapt && <Text color="warning" wrap="truncate-end">{`adapt: ${state.adapt}`}</Text>}
             </Box>
           )}
         </Box>
