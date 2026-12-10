@@ -16,6 +16,8 @@ const isHidden = atom({ plugin: 'wolfpack', key: 'isHidden' } as const, false)
 const lead = atom({ plugin: 'wolfpack', key: 'lead' } as const, { model: '', usd: 0, context: 0 })
 const board = atom({ plugin: 'wolfpack', key: 'board' } as const, null)
 const version = atom({ plugin: 'wolfpack', key: 'version' } as const, '')
+// Module state resets when the module loads again, so it always belongs to the code that runs.
+let loaded: string | undefined
 const view = atom({ plugin: 'wolfpack', key: 'view' } as const, { tab: 'board', isCompact: false, page: 0, list: '' })
 // The document the Brain opened from a list, shown in a pane.
 const doc = atom({ plugin: 'wolfpack', key: 'doc' } as const, null)
@@ -139,9 +141,11 @@ async function refresh($: EngineInterface, withBoard: boolean): Promise<void> {
     if (withBoard) {
       const root = (await $.session.repo().catch(() => null))?.root ?? (await $.session.cwd())
 
-      const manifest = await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`).catch(() => '{}')
-      const release = String(JSON.parse(manifest).version ?? '')
-      await update($, version, () => release)
+      // The version of the code that runs: read once, when this module loaded. A synced plugin's files change on disk when
+      // a new zip is uploaded, but a running session keeps the code it loaded, so reading the file again would show a
+      // version that does not run.
+      loaded ??= String(JSON.parse(await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`).catch(() => '{}')).version ?? '')
+      await update($, version, () => loaded ?? '')
 
       if (!(await $.fs.exists(`${root}/docs/_tools/check_docs.py`))) {
         await update($, board, () => null)
