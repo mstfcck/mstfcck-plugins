@@ -14,6 +14,7 @@ Read this when you need the full layout, the checker's options or the list of ga
 | research | `docs/research/YYYYMMDD/{name}.md` | domain-researcher |
 | market-overview | `docs/market/overview.md` | market-hunter |
 | competitor | `docs/market/competitors/{name}.md` | market-hunter |
+| reference | `docs/reference/{name}.md`: a document the Brain decided to keep in its own form (`project-adaptation`) | whoever keeps it (`any`) |
 | market-report | `docs/market/reports/YYYYMMDD/{name}.md` | market-hunter |
 | accessibility-baseline | `docs/accessibility/baseline.md` | uxui-designer |
 | design-foundations | `docs/design/foundations.md` | uxui-designer |
@@ -63,8 +64,8 @@ Form errors:
 - status or extra key not in the template's list; missing section; document over its line limit;
 - a template placeholder line left unfilled; a broken link to another file;
 - feature: size XS; a flag row without 5 cells (date, from, for = a role name, problem, a status that starts with `open` or `done`; a note may follow, as in `done 2026-12-06: measured`);
-- issue: `Kind:` not in `bug | chore | debt | risk | question`, `Severity:` not in `blocking | high | normal | low`;
-- issue or decision without a line `Feature: <feature name>` or `Feature: none`;
+- a frontmatter key of the type with a value outside its list (issue: `kind`, `severity`; feature: `size`, `ui`, `merge`, ...);
+- issue or decision whose frontmatter `feature` is not a feature's name or `none`;
 - a tool row without 9 cells, a listed status and one role as owner;
 - a feature and an issue with the same name; a folder under `docs/` that starts with `_` and is not `_templates`, `_tools`, `_archive`;
 - a research or market document that is `current` but not updated for more than 183 days;

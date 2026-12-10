@@ -5,11 +5,13 @@
   check_git.py --selftest
 
 In a pull-request workflow the branch comes from GITHUB_HEAD_REF and the base from GITHUB_BASE_REF.
+A row "Branches" or "Commits" in the overrides table of docs/memory.md (the Brain's decision) turns that part off.
 """
 import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 # The pattern published by the specification, https://conventionalbranch.org/v1.1.0/spec.json
@@ -38,15 +40,26 @@ def bad_message(message):
     return None
 
 
+def overridden(root):
+    """The parts that the Brain turned off for this project: a row `Branches` or `Commits` in the table
+    "Overrides of the wolfpack standard" of docs/memory.md. That table is the one place for such a decision."""
+    memory = root / "docs" / "memory.md"
+    text = memory.read_text(encoding="utf-8", errors="replace") if memory.is_file() else ""
+    table = re.search(r"^## Overrides of the wolfpack standard\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+    areas = [c[2].strip().lower() for c in (l.split("|") for l in (table.group(1) if table else "").splitlines()) if len(c) > 3]
+    return {part for part in ("branch", "commit") if any(a.startswith(part) for a in areas)}
+
+
 def check(root):
+    off = overridden(root)
     branch = os.environ.get("GITHUB_HEAD_REF") or git(root, "symbolic-ref", "--short", "-q", "HEAD")
     errors = []
     if not branch:  # detached HEAD, or not a git repository
         return errors
-    if not BRANCH.match(branch):
+    if "branch" not in off and not BRANCH.match(branch):
         errors.append(f"branch '{branch}' does not follow Conventional Branch: <type>/<description>, type one of feature, feat, bugfix, fix, "
                       "hotfix, release, chore (or ai, claude, codex, copilot, cursor); description in lowercase letters, digits, hyphens and dots")
-    if branch in TRUNKS:
+    if "commit" in off or branch in TRUNKS:
         return errors
     base = os.environ.get("GITHUB_BASE_REF")
     bases = [f"origin/{base}"] if base else ["origin/HEAD", *(f"origin/{t}" for t in TRUNKS), *TRUNKS]
@@ -75,6 +88,13 @@ def selftest():
     for bad in ("Add login page", "feat:no space", "feat : space before colon", "feet: wrong type", "feat():  empty scope",
                 "wolfpack 0.12.0: a version is not a type", "fix: no blank line\nbody starts here"):
         assert bad_message(bad), bad
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "docs").mkdir()
+        assert overridden(root) == set()
+        (root / "docs/memory.md").write_text("## Overrides of the wolfpack standard\n| # | Area | The wolfpack standard | This project does instead |\n|---|---|---|---|\n"
+                                             "| 1 | Branches | Conventional Branch | `team/<ticket>` |\n\n## Standing instructions\n| 1 | Commits in English |\n")
+        assert overridden(root) == {"branch"}, overridden(root)
     print("selftest passed")
 
 

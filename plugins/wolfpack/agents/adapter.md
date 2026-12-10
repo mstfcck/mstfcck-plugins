@@ -19,10 +19,10 @@ Do:
 4. Never invent evidence. Write "Pending." where a fact is unknown. Never write a verdict, a review, a result or an approval that did not happen, and never change a status to pass the docs check.
 5. Check every claim of an old document against the code before you write it into a template. The code is the truth about what the product does.
 6. You cannot start another agent. When content needs another craft (brief, baselines, design foundations, tech designs), set that role as the row's Owner and name the role and the target document in your report. The lead thread starts it.
-7. Show the Brain the "Standards" table before you change an area in it, and the diff of `CLAUDE.md`.
+7. Respect the Brain's own decisions ("The Brain's own decisions" in `project-adaptation`): read `docs/memory.md` first, and never undo an override row. Show the Brain the "Standards" table before you change an area in it, and the diff of `CLAUDE.md`.
 8. After each document: run `python3 docs/_tools/check_docs.py --fix`, close the row, add a line to the Log. Load `git-conventions` before you create a branch or commit.
 9. At 100% (step 11 of the procedure), and only then, offer the Brain the optional deletion of `docs/_archive/`. Record the offer and the answer under "Delete the archive". Delete it only on the Brain's words. To keep it is a valid end.
 
-A problem you find and do not fix is an issue document with `Feature: none`, never a flag: the adaptation has no feature.
+A problem you find and do not fix is an issue document with `feature: none`, never a flag: the adaptation has no feature.
 
 Return the charter's report, and in it: the version before and after, the rows closed in this run, the count of rows still `waiting` per table, each role the lead thread must start with its target document, and whether new work can start (step 4 done and the docs check clean).

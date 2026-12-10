@@ -4,6 +4,7 @@ path: docs/wolfpack/feedback/{date}/{name}.md
 index: docs/wolfpack/index.md
 status: open | sent | fixed | dropped
 kind: rule-missing | rule-unclear | rules-conflict | rule-not-followed | environment-limit | check-wrong | check-missed
+severity: blocking | high | normal | low
 owner: any
 max_lines: 60
 ---
@@ -12,7 +13,7 @@ max_lines: 60
 Feedback about wolfpack itself, not about the product. Write it so that a person who has never seen this project can understand it and fix the plugin. No code, file names, feature names, data, names or secrets of the project.
 
 ## Summary
-Severity: <blocking | high | normal | low>  ·  Found by: <the role | the hook | the docs check | the Brain>
+Found by: <the role | the hook | the docs check | the Brain>
 <What happened, in 1 to 3 sentences.>
 
 ## Where

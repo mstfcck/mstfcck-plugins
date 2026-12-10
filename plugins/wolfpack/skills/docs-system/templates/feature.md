@@ -10,6 +10,7 @@ merge: brain | auto
 security: required | none
 privacy: required | none
 performance: required | none
+size: S | M | L | XL
 ---
 # <Feature title>
 
@@ -21,7 +22,7 @@ Verdict: <Go | Go with changes | Needs research | No-go>
 - Strengths:
 - Weaknesses and risks:
 - Cheaper alternative:
-- Size: <S | M | L | XL>, because <what drives it>
+- Why this size: <what drives it>
 - Security, privacy and performance: <why each is required, or why none>
 - Market evidence: <links to docs/market/>
 - Brief impact: <none | sections that change>

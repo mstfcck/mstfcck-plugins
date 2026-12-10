@@ -16,13 +16,13 @@ How this project takes the form of the installed wolfpack. `done` means: every r
 | <YYYY-MM-DD> | <version> | <version> | <waiting / done> |
 
 ## Standards
-| # | Area | The project does today (file) | The wolfpack standard | What changes | State (waiting / done) |
+| # | Area | The project does today (file) | The wolfpack standard | What changes | State (waiting / done / kept: memory row N) |
 |---|---|---|---|---|---|
 
 ## Archive
 | File in docs/_archive | What it holds | Checked against code | Target | Owner | State |
 |---|---|---|---|---|---|
-| <path> | <one line> | <correct / outdated / wrong> | <template type and path, or "dropped" with the reason> | <role> | <waiting / migrated / dropped> |
+| <path> | <one line> | <correct / outdated / wrong> | <template type and path, or "dropped" with the reason> | <role> | <waiting / migrated / dropped / kept: memory row N> |
 
 ## Documents of an older version
 | Document | What this version needs | State (waiting / done) |

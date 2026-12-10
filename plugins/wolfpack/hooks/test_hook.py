@@ -44,9 +44,9 @@ def main():
         assert code == 0 and "wolfpack is active" in out and "The board is empty" in out and "ADAPT" not in out, out
         feature = root / "docs/backlog/features/20261201/export.md"
         feature.parent.mkdir(parents=True)
-        body = check_docs.PLACEHOLDER.sub("x", check_docs.parse((root / "docs/_templates/feature.md").read_text())[1]).replace("- Size: x,", "- Size: M,")
+        body = check_docs.PLACEHOLDER.sub("x", check_docs.parse((root / "docs/_templates/feature.md").read_text())[1])
         feature.write_text("---\ntype: feature\ntitle: Export\nstatus: idea\nowner: product-strategist\ncreated: 2026-12-01\nupdated: 2026-12-01\n"
-                           "ui: no\nmerge: brain\nsecurity: none\nprivacy: none\nperformance: none\n---\n"
+                           "ui: no\nmerge: brain\nsecurity: none\nprivacy: none\nperformance: none\nsize: M\n---\n"
                            + body.replace("|---|---|---|---|---|\n", "|---|---|---|---|---|\n| 2026-12-01 | qa-engineer | developer | A row is lost | open |\n"))
         assert not check_docs.run(root, fix=True)[0], check_docs.run(root)[0]
         out = hook("session-start")[1]

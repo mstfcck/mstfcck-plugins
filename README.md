@@ -59,7 +59,7 @@ Every document under `docs/` has a fixed type, path and template. Indexes are ge
 
 `check_docs.py` enforces it. It needs only Python 3.
 
-- **Form:** type, location, name, folder date equal to `created`, `created <= updated <= today`, the owner role of the type, status, required sections, line limit, unfilled template lines, broken links, stale research and market documents, up-to-date indexes. A flag row has 5 cells, a tool row 9. An issue has a `Kind:`, a `Severity:` and a `Feature:` line; a decision has a `Feature:` line. A review, a technical design and a design brief carry the name of a feature (a review also of an issue) or start with `project-audit`.
+- **Form:** type, location, name, folder date equal to `created`, `created <= updated <= today`, the owner role of the type, status, required sections, line limit, unfilled template lines, broken links, stale research and market documents, up-to-date indexes. A flag row has 5 cells, a tool row 9. What a machine reads is in the frontmatter: an issue has `kind`, `severity` and `feature`, a decision has `feature`, a feature has `size`.
 - **Stage gates:** a feature's status must be backed by documents.
   - `approved`: `Verdict: Go`, a criterion id (`AC-1`), an approved brief, an approved roadmap, a current market overview.
   - `building`: an approved, feasible technical design and no `proposed` decision for the feature. Unless `ui: no`: an approved design brief, a chosen design concept, approved foundations, an approved accessibility baseline and an approved design review. For each key that is `required` (`security`, `privacy`, `performance`): its approved baseline or budget and the filled section of the technical design.
@@ -120,7 +120,7 @@ plugins/wolfpack/
   skills/
     team-charter/        rules: challenge ideas, never fake feasibility, communicate through documents
     feature-workflow/    stages, gates, documents per stage
-    docs-system/         layout, writing rules, scripts/check_docs.py, scripts/check_git.py, and templates/ (29): brief, roadmap,
+    docs-system/         layout, writing rules, scripts/check_docs.py, scripts/check_git.py, and templates/ (30): brief, roadmap, reference,
                          feature, issue, decision, research, market-overview, competitor, market-report, accessibility-baseline,
                          design-foundations, design-concept, design-brief, design-review, tech-design, security-baseline,
                          privacy-baseline, performance-budget, code-review, security-review, privacy-review, qa-report, release,

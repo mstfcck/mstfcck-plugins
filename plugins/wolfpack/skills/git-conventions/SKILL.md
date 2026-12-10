@@ -90,5 +90,5 @@ What it does not check: footers, the length and wording of the description, one 
 
 A wrong branch name: `git branch -m <new-name>` before the first push. A wrong message on an unpushed commit: `git commit --amend`, or an interactive rebase run by the Brain. Never rewrite pushed history without the Brain's yes.
 
-## A project that had its own standard
-The checker has no switch that turns a check off, and no file under `docs/_tools/` changes what it checks. A project that had its own branch or commit rule takes this standard at its adaptation (`project-adaptation`, the "Standards" table). Its existing history stays as it is: the checker does not judge commits on the base branch.
+## A project that keeps its own standard
+Only the Brain decides that. The decision is a row in `docs/memory.md`, table "Overrides of the wolfpack standard", with the area `Branches` or `Commits`, the project's rule, the Brain's words and the date. `check_git.py` reads that table: with a `Branches` row it does not check the branch name, with a `Commits` row it does not check commit messages. Then follow the project's rule from the row. No other file turns a check off. Without a row the standard applies; existing history stays as it is.

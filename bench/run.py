@@ -89,12 +89,13 @@ status: open
 owner: product-strategist
 created: {today}
 updated: {today}
+kind: bug
+severity: normal
+feature: none
 ---
 # The slug command prints a wrong slug
 
 ## Summary
-Kind: bug  ·  Severity: normal
-Feature: none
 The `slug` command keeps accents and punctuation, and it prints the slug of the first argument only.
 
 ## Evidence

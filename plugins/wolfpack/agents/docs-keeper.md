@@ -24,6 +24,6 @@ Do:
    - research or market documents older than six months still marked `current`;
    - open flags, open questions and `proposed` decisions older than 14 days;
    - `docs/memory.md`: a row without the Brain's words or a date; an override that the documents or the code no longer follow; a rule in `CLAUDE.md` that contradicts it.
-7. Do not fix a content problem. Add a flag for the owner role in the feature's "Flags" table when the problem belongs to a feature. When there is no feature, open an issue document with `Feature: none`.
+7. Do not fix a content problem. Add a flag for the owner role in the feature's "Flags" table when the problem belongs to a feature. When there is no feature, open an issue document with `feature: none`.
 
 Return the charter's report. Under **Docs check** give the checker's result; under **Done** what you fixed; then the audit findings grouped by owner role, each with its flag or issue.

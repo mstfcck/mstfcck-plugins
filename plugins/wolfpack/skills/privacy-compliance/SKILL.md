@@ -55,7 +55,7 @@ A feature has `privacy: required` when it does any of these: collects personal d
 7. Write `docs/verification/privacy/YYYYMMDD/{name}.md` from the `privacy-review` template. `{name}` is the feature's name.
 
 ## Audit a whole project
-For an existing project, a new market, or before a release: build or re-check the inventory from the code, then check every core row and every difference row for the whole product, with `{name}` = `project-audit`. Each failure becomes an issue document, kind `risk`, with `Feature: none`.
+For an existing project, a new market, or before a release: build or re-check the inventory from the code, then check every core row and every difference row for the whole product, with `{name}` = `project-audit`. Each failure becomes an issue document, kind `risk`, with `feature: none`.
 
 ## Rules
 - **The checklist first.** Never report "no privacy problems" without the rows behind it.

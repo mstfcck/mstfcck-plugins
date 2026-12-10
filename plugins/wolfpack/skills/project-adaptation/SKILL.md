@@ -33,7 +33,15 @@ Follow `team-charter` and `docs-system`. The goal: the project has 100% the form
 | Instruction files | `CLAUDE.md` and similar files hold project facts and project rules only; the plugin carries the team process |
 | Writing | Short sentences, exact values, a line limit per document |
 
-There is no "keep" for an area in this table. Where the standard says nothing (language, framework, naming, test tools, CI, deploy), the project's own rule stays. It needs no row.
+The adapter never chooses "keep" for an area in this table. Only the Brain can, and the Brain's decision is respected (next section). Where the standard says nothing (language, framework, naming, test tools, CI, deploy), the project's own rule stays. It needs no row.
+
+## The Brain's own decisions
+A decision that the Brain made for this project wins over the standard. Its place is `docs/memory.md`: the "Overrides of the wolfpack standard" table, with the Brain's words and the date. Read it before every other step. You never add, change or remove a row there without the Brain's words.
+- An override row for an area of the table above: add the area to "Standards" with State `kept: memory row N`. That row is closed. Do not change the area.
+- A document that the Brain said stays as it is (a list, a log, a data sheet): it becomes a `reference` document. Add the frontmatter, move it to `docs/reference/{name}.md`, change nothing in its content, and correct the links to it. Its Archive row gets that path as Target and State `kept: memory row N`.
+- An override row for "Branches" or "Commits": `check_git.py` reads the row and does not check that part. No other file turns a check off.
+- An override that a rule of the docs check makes impossible (a form rule, a gate): do not bend the document and do not drop the Brain's decision. Write a `proposed` decision document that names both, and a feedback entry (`self-assessment`): the plugin must learn this case.
+- A choice of the Brain that you find outside `docs/memory.md` (in `CLAUDE.md`, in an old document, in the old "Standards" table of an earlier adaptation): quote it in your report under "Needs the Brain" and ask the Brain to confirm it. Until then the row waits.
 
 ## Who does what
 The adapter owns every step and every row of `docs/adaptation.md`. It may write outside `docs/`: links in the README, `CLAUDE.md` and code comments. It does not change product code. A subagent cannot start another agent. For content that needs another craft (brief, baselines, design foundations, tech designs), the adapter sets the role as the row's Owner and names the role and the target document in its report. The lead thread starts that role. The adapter closes the row when the document exists.
@@ -62,7 +70,7 @@ The state is in `docs/adaptation.md`, not in memory. At every start run step 1 (
    - *Project rule* for this code (build and test commands, naming, things never to do here): keep it.
    The result is short: what this repository is, how to build and test it, its own rules, and that documents are under `docs/`. Show the Brain the diff in your report.
 9. **Accessibility, security, privacy and performance.** Ask for the baselines and the budget from their owners (uxui-designer, security-reviewer, privacy-reviewer, architect), written from what the code does today, with the archive as a source. The data inventory comes from the code, not from the privacy notice. Then ask for one accessibility audit of the main screens (a design review named `project-audit`), one security and one privacy audit ("Audit a whole project" in `security-verification` and `privacy-compliance`), and one measurement of each budget. Each failure is an issue document, kind `risk` or `debt`. Do not fix them here. A feature that shipped before the adaptation gets no review after the fact.
-10. **Debt.** A structure problem in the code that you find on the way is an issue document with kind `debt` and `Feature: none`. Link it under "Debt found". Do not fix it. The Brain puts debt on the roadmap.
+10. **Debt.** A structure problem in the code that you find on the way is an issue document with kind `debt` and `feature: none`. Link it under "Debt found". Do not fix it. The Brain puts debt on the roadmap.
 11. **Done = 100%.** All three are true: no row in any table is `waiting`; `python3 docs/_tools/check_docs.py` prints `docs OK`; the plugin's `check_docs.py --board "<repository root>"` shows `wolfpack` with equal `project` and `plugin` versions and an empty `differs`. Set the Versions row `done` and the document to `done`.
 12. **Offer the deletion, only then.** Offer the Brain the choice: delete `docs/_archive/`, or keep it. The choice is optional; to keep it is a valid end. Write the date of the offer and the Brain's answer under "Delete the archive". Delete `docs/_archive/` only on the Brain's words, then run `--fix`. The "Archive" rows stay.
 
