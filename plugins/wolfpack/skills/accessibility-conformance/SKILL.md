@@ -27,7 +27,7 @@ Put a `proposed` decision to the Brain, with your recommendation, only when:
 Everything else you decide, record, and report.
 
 ## The baseline (once per project, then kept current)
-The uxui-designer writes `docs/accessibility/baseline.md` from the `accessibility-baseline` template, before the design foundations are approved: the level, the added criteria, the criteria that do not apply, how each platform is covered, what the team tests with, and the tools. When no question for the Brain is open, the uxui-designer sets it to `approved` and tells the Brain the level and the reasons in the report. Re-check it when the brief changes users, platforms or markets.
+The uxui-designer writes `docs/accessibility/baseline.md` from the `accessibility-baseline` template, before the design foundations are approved: the level, the added criteria, the criteria that do not apply, how each platform is covered, what the team tests with, and the tools. The level is the frontmatter key `wcag`: `AA` or `AAA`. `AA` with single criteria under "Added criteria" is the normal value; `AAA` means every criterion of level AAA. When no question for the Brain is open, the uxui-designer sets the baseline to `approved` and tells the Brain the level and the reasons in the report. The Brain does not approve it. Re-check it when the brief changes users, platforms or markets.
 
 ## In every design
 The designer designs to the baseline from the first artboard; a review at the end is too late for contrast, target size, focus order and text scaling. The design brief's "Accessibility requirements" names the criteria this screen makes hard, and how the design meets them.
@@ -40,7 +40,7 @@ The design-reviewer does this on every UI change, on the design and again on the
    - `fail`: it becomes a finding.
    - `not applicable`: this change does not touch what the criterion is about.
    - `not verifiable`: it needs a screen reader, a device, a text-size setting or a running build you do not have. List the exact step for the Brain.
-3. On implemented UI, run the automated accessibility check from `docs/tooling.md` and record the command and the result. If that row is missing or a `gap`, choose the tool for this platform yourself and have it set up, as `toolchain` says; do not wait for the Brain to name one. An automated tool finds only part of the failures; a clean run is not a pass for the criteria it cannot test.
+3. On implemented UI, the design-reviewer runs the automated accessibility check from `docs/tooling.md` and records the command and the result. The qa-engineer does the keyboard-only or remote-only pass of each flow and reports its failures to the design-reviewer. If that row is missing or a `gap`, choose the tool for this platform yourself and have it set up, as `toolchain` says; do not wait for the Brain to name one. An automated tool finds only part of the failures; a clean run is not a pass for the criteria it cannot test.
 4. Write the rows into the "Accessibility (WCAG 2.2)" section of the design review.
 
 ## Rules

@@ -20,12 +20,13 @@ max_lines: 160
 |---|---|---|
 
 ## Differences per law
-| Baseline row # | Result | Evidence |
+| Baseline row # | Result (pass / fail / not applicable / not verifiable) | Evidence |
 |---|---|---|
 
 ## Findings
-| # | Severity (blocking / should fix / nit) | Checklist ID or law | Where | What goes wrong (whose data, what happens to it) | Fix | If we skip it |
-|---|---|---|---|---|---|---|
+<"Where" is the file, screen or document, with the checklist ID or the law. The concrete case names whose data it is and what happens to it.>
+| # | Severity (blocking / should fix) | Where | What goes wrong (the concrete case) | Fix | If we skip it |
+|---|---|---|---|---|---|
 
 ## Baseline changes
 <Inventory rows, third parties or notices that must change with this feature.>

@@ -50,6 +50,13 @@ OWASP ASVS 5.0.0, level <1 | 2 | 3>, because <reason>.
 ## Tools
 <The security rows of docs/tooling.md: secret scan, dependency audit, static analysis. The security-reviewer fills the gaps (`toolchain`).>
 
+## For professional review
+| Question for a security professional | Why we cannot settle it | Status (open / reviewed on DATE by WHOM) |
+|---|---|---|
+
+## Questions for the Brain
+<Links to the `proposed` decisions. "None." when there are none.>
+
 ## Accepted risks
 <Links to the decision documents where the Brain accepted a risk.>
 

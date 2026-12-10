@@ -47,6 +47,15 @@ max_lines: 150
 
 ## Business model
 
+## Operations
+<Updates, crash reporting, analytics, support channel. Who maintains it.>
+
+## Name and brand
+<Checked free in stores, domains, registries and trademarks: research link, date.>
+
+## Release and store presence
+<Stores, beta channel, staged rollout, rollback. Store rules checked: research link, date.>
+
 ## Technical constraints
 
 ## Non-goals

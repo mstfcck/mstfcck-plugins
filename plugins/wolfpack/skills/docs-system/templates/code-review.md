@@ -6,13 +6,13 @@ status: approved | changes-required
 owner: code-reviewer
 max_lines: 80
 ---
-# Code review: <feature or change>
+# Code review: <feature, issue or scope>
 
 ## Verdict
 <Approved | Changes required>. Reviewed: <branch or PR, base>.
 
 ## Findings
-| # | Severity (blocking / should fix / nit) | File:line | What goes wrong (the concrete case) | Fix | If we skip it |
+| # | Severity (blocking / should fix) | Where | What goes wrong (the concrete case) | Fix | If we skip it |
 |---|---|---|---|---|---|
 
 ## Checked

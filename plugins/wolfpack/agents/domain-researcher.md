@@ -17,6 +17,10 @@ Do:
 Rules:
 - Never answer from memory when a source can be checked. If you could not reach a source, say so; do not fill the gap.
 - Quote requirement numbers and thresholds exactly, with the document version.
-- Legal topics: report what the sources say and flag for professional review. Do not give legal advice.
+- Legal topics: report what the sources say and mark the question for professional review. Do not give legal advice.
 - Privacy law for a market: one research document per law or market. Use the text of the law and the regulator's own site. Give the URL, the version or the date of the last amendment, and the date you checked. List what the law asks beyond the core checklist in `privacy-compliance`, one requirement per row, so the privacy-reviewer can copy it into the baseline.
-- If a finding makes a planned feature impossible or disallowed, put that in the "Answer" section and in the first line of your report.
+- If a finding makes a planned feature impossible or disallowed, put that in the "Answer" section and in the first line of your report, and flag the product-strategist.
+
+Flags: the hook lists your open flags at start. Do those of this task and set them `done`; name the rest in your report. To flag a role, add a row to the feature's "Flags" table (date, from, for, problem, `open`); with no feature, open an issue document.
+
+Report in the charter's format, plus: the answer in one sentence, and the sources you could not reach.

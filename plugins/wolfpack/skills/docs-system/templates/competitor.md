@@ -29,5 +29,8 @@ max_lines: 100
 
 ## What we can learn
 
+## Sources
+<Links to the market reports (docs/market/reports/) of the hunts this document is built from. Each report holds "Sources searched" and "Limits".>
+
 ## Log
 - YYYY-MM-DD <role>: <what changed, one line>

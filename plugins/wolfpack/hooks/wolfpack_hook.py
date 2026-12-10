@@ -14,15 +14,19 @@ import tempfile
 from pathlib import Path
 
 ROLES = {"product-strategist", "market-hunter", "domain-researcher", "uxui-designer", "design-reviewer",
-         "architect", "developer", "code-reviewer", "security-reviewer", "privacy-reviewer", "qa-engineer", "docs-keeper"}
-# Roles that write documents only. The architect (spikes), developer and qa-engineer (tests) write code.
-DOCS_ONLY = ROLES - {"architect", "developer", "qa-engineer"}
+         "architect", "developer", "code-reviewer", "security-reviewer", "privacy-reviewer", "qa-engineer", "docs-keeper", "adapter"}
+# Roles that write documents only. The architect (spikes), developer and qa-engineer (tests) write code;
+# the adapter moves the project's old files and corrects the links to them.
+DOCS_ONLY = ROLES - {"architect", "developer", "qa-engineer", "adapter"}
+# The band and the hook run the plugin's own checker, never the project's copy: one checker decides everywhere on this machine.
+# The project's copy is for its CI. When it is not this version's, the first work is the adaptation, and the hook says so.
+CHECKER = Path(__file__).resolve().parents[1] / "skills" / "docs-system" / "scripts" / "check_docs.py"
 REMINDER = """wolfpack is active in this repository.
 - Load the `team-charter` and `docs-system` skills before you work. Follow `feature-workflow`.
 - The user is the Brain. Evaluate and challenge an idea before design or code. Never fake feasibility.
 - Every piece of work leaves its document from its template under docs/.
 - Before you finish: python3 docs/_tools/check_docs.py --fix must report no errors.
-- docs/status.md is the board: what waits for the Brain, where each feature is, what blocks.
+- docs/status.md is the board. The list below is the same board, read now: work from it, do not work it out again.
 - docs/memory.md holds the Brain's standing decisions. A row there wins over a wolfpack default.
 - Branches follow Conventional Branch (feature/..., fix/..., chore/...), commits follow Conventional Commits (feat: ..., fix: ...).
 - When wolfpack itself blocks, delays or misleads you, or the Brain corrects the team: write a feedback entry (`self-assessment`)."""
@@ -45,23 +49,102 @@ def memory(root):
     return "\n\nThe Brain's standing decisions (docs/memory.md):\n" + text.split("---\n", 2)[-1].strip()[:8000]
 
 
-def tooling(root, role):
+def read_board(root):
+    """The board as the plugin's checker prints it now, or None when it gives no answer."""
+    try:
+        run = subprocess.run([sys.executable, str(CHECKER), "--board", str(root)], capture_output=True, text=True, timeout=12)
+        return json.loads(run.stdout) if run.returncode == 0 else None
+    except Exception:
+        return None
+
+
+def behind(b):
+    """Why the project is not on this wolfpack, or "" when its checker and templates are this version's, byte for byte."""
+    w = (b or {}).get("wolfpack") or {}
+    if w.get("project") != w.get("plugin"):
+        return f"the project is on wolfpack {w.get('project') or 'before 0.29.0'}, the plugin is {w.get('plugin')}"
+    if w.get("differs"):
+        return f"{len(w['differs'])} installed file(s) differ from wolfpack {w.get('plugin')}, first: {w['differs'][0]}"
+    return ""
+
+
+def adapt_first(root, b):
+    why = behind(b)
+    if why:
+        return (f"\n\nADAPT FIRST: {why}. Before any other work, start the `adapter` agent (`project-adaptation`): it runs "
+                f"`python3 \"{CHECKER}\" --init --ci \"{root}\"` and brings every document to this version's form.")
+    state = (b or {}).get("adaptation") or {}
+    if state.get("archived") and state.get("status") != "done":
+        return (f"\n\nADAPTATION OPEN: docs/_archive holds {state['archived']} file(s) of the project's earlier form, and docs/adaptation.md "
+                "is not `done`. Start the `adapter` agent to go on with it. New work does not wait for it.")
+    return ""
+
+
+def tooling(b, role):
     """Tool rows that are not ready, so the gap is seen when the work starts, not after it."""
-    f = root / "docs" / "tooling.md"
-    text = f.read_text(encoding="utf-8") if f.is_file() else ""
-    rows = []
-    for line in text.split("\n## Tools", 1)[-1].split("\n## ", 1)[0].splitlines():
-        c = [x.strip() for x in line.strip().strip("|").split("|")]
-        if len(c) >= 9 and c[4] in ("gap", "to set up") and (role not in ROLES or c[-1] == role):
-            rows.append(f"- row {c[0]}, {c[4]}: {c[1]} on {c[2]} (owner: {c[-1]})")
+    rows = [f"- row {t['row']}, {t['state']}: {t['need']} on {t['platform']} (owner: {t['owner']})"
+            for t in (b or {}).get("tools", []) if role not in ROLES or t["owner"] == role]
     if not rows:
         return ""
     return ("\n\nTools not ready (docs/tooling.md):\n" + "\n".join(rows[:15])
             + "\nWhen the work needs one of these checks, do not only note it. Follow `toolchain`: the owner chooses the tool, "
               "a developer task sets it up in the same piece of work, and the Brain is told. "
               "A role that cannot set it up ends its report with a `Tool actions` list, and the lead thread then starts "
-              "the set-up task itself without asking the Brain (size XS or S, no cost, no secret, nothing sent to a third party). "
+              "the set-up task itself without asking the Brain (an issue of kind chore). "
               "A narrow request is not a reason to leave the gap open.")
+
+
+def flags_for(b, role):
+    """Open flags for this role, so a flag reaches its owner when the owner starts, not when someone remembers it."""
+    rows = [f"- {x['title']} (docs/{x['path']}): {x['what']}" for x in (b or {}).get("flags", []) if x.get("role") == role]
+    if not rows:
+        return ""
+    return ("\n\nOpen flags for you:\n" + "\n".join(rows[:15])
+            + "\nDo the ones that belong to your task and set their row to `done`. Name the others in your report.")
+
+
+def next_steps(b):
+    """What the lead thread does next, worked out by the checker from the documents. The lead does not derive it again:
+    it starts the named role for each step. This is how the hook steers the lead thread without a model."""
+    if not b:
+        return "\n\nThe docs checker gave no board. Run `python3 docs/_tools/check_docs.py` and read its output."
+    out = []
+    if b["waiting"]:
+        out.append(f"Waits for the Brain ({len(b['waiting'])}), tell the Brain first:")
+        out += [f"- {x['what']}: {x['title']} (docs/{x['path']})" for x in b["waiting"][:6]]
+    if b["blockers"]:
+        out.append(f"Blockers ({len(b['blockers'])}):")
+        out += [f"- {x['what']}: {x['title']} (docs/{x['path']})" for x in b["blockers"][:6]]
+    steps = []
+    for f in b["features"]:
+        if f["status"] == "ready":
+            steps.append(f"- {f['name']} (ready): " + ("the Brain merges it." if f["merge"] == "brain" else "merge it (`merge: auto`).")
+                         + " When its pull request is merged, set `shipped`.")
+        elif f["missing"]:
+            steps.append(f"- {f['name']} ({f['status']} -> {f['next']}): " + "; ".join(f"{n['role']}: {n['what']}" for n in f["missing"][:4])
+                         + (f"; and {len(f['missing']) - 4} more (docs/status.md)" if len(f["missing"]) > 4 else ""))
+        elif f["next"] and f["status"] != "idea":  # an idea waits in the backlog: it is not a step
+            steps.append(f"- {f['name']} ({f['status']}): nothing is missing for `{f['next']}`. Set that status when its work starts"
+                         + (", after the Brain approved it." if f["next"] == "approved" else "."))
+    steps += [f"- issue {x['name']} ({x['what']}, {x['status']}): developer, then code-reviewer; qa-engineer when behaviour changes" for x in b.get("work", [])[:6]]
+    if steps:
+        out.append("Next step for each piece of work (role: what it must supply):")
+        out += steps[:12]
+    if b["errors"]:
+        out.append(f"The docs check has {b['errors']} error(s): run `python3 docs/_tools/check_docs.py` and fix them, or start the docs-keeper.")
+    if not out:
+        return "\n\nThe board is empty: nothing waits, nothing blocks, no feature is in work."
+    return ("\n\nThe board now (the checker read it from the documents):\n" + "\n".join(out)
+            + "\nStart the named role for each step, in the background where you can. A step for `brain` is a question for the Brain. "
+              "Write one bullet when an agent starts and when it reports.")
+
+
+def docs_state(root):
+    """Each document with its time and size, to see at the stop whether the agent left a document.
+    The generated files do not count: `--fix` alone must not pass for a document."""
+    docs = root / "docs"
+    return {f.relative_to(root).as_posix(): [f.stat().st_mtime_ns, f.stat().st_size] for f in docs.rglob("*.md")
+            if f.name != "index.md" and f != docs / "status.md" and not f.relative_to(docs).parts[0].startswith("_")}
 
 
 def find_root(cwd):
@@ -160,9 +243,17 @@ def main():
     # For a write, the file decides which repository applies, not the shell's directory.
     root = find_root(path.parent if target else data.get("cwd") or ".")
     if not root:
+        cwd = Path(data.get("cwd") or ".")
+        if mode == "session-start" and any((d / ".git").exists() for d in [cwd, *cwd.glob("*")][:50]):
+            print(f"wolfpack {version()}: this repository has no wolfpack docs system. To work here with the team's rules, start the "
+                  "`adapter` agent first (`project-adaptation`): it installs the docs system, moves the documents the project has to "
+                  "docs/_archive and brings the project to this version's form.")
         return 0
-    role = (data.get("agent_type") or "").split(":")[-1]
+    # Only this plugin's agents are roles: another plugin's `developer` is not held to wolfpack's lanes.
+    kind = data.get("agent_type") or ""
+    role = kind.split(":")[-1] if kind.startswith("wolfpack:") or ":" not in kind else ""
     snap = state_dir(root) / f"agent-{data.get('agent_id')}.json"
+    before = state_dir(root) / f"docs-{data.get('agent_id')}.json"
     if mode == "stop":
         try:
             record(root, data, role)
@@ -170,7 +261,7 @@ def main():
             log(root, f"record skipped: {e}")
     said = io.StringIO()
     with contextlib.redirect_stderr(said):
-        code = act(mode, data, root, role, path, target, snap)
+        code = act(mode, data, root, role, path, target, snap, before)
     if code == 2:
         # Every block is recorded, so the feedback report does not depend on what an agent remembers.
         with (state_dir(root) / "blocks.jsonl").open("a", encoding="utf-8") as f:
@@ -184,9 +275,21 @@ def main():
     return code
 
 
-def act(mode, data, root, role, path, target, snap):
+def act(mode, data, root, role, path, target, snap, before):
+    installed = [root / "docs" / "_tools", root / "docs" / "_templates"]
     if mode == "session-start":
-        print(REMINDER + f"\n- wolfpack version: {version()}" + memory(root) + tooling(root, role))
+        b = read_board(root)
+        print(REMINDER + f"\n- wolfpack version: {version()}" + adapt_first(root, b) + next_steps(b) + memory(root) + tooling(b, role))
+    elif mode == "agent-done":
+        # An agent of the team reported. The lead gets the board as it is now, so the next step comes from the documents, not from memory.
+        if (tool_input := data.get("tool_input") or {}).get("subagent_type", "").split(":")[-1] in ROLES:
+            b = read_board(root)
+            print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": (adapt_first(root, b) + next_steps(b)).strip()}}))
+    elif mode == "pre-tool" and target and any(d in [path.resolve(), *path.resolve().parents] for d in (x.resolve() for x in installed)):
+        print(f"wolfpack: {target} is installed by wolfpack and is the same in every project: no session changes it. "
+              f"To update it, run `python3 \"{CHECKER}\" --init \"{root}\"`. A template that does not fit is a feedback entry (`self-assessment`).",
+              file=sys.stderr)
+        return 2
     elif mode == "pre-tool" and role in DOCS_ONLY:
         if (root / "docs").resolve() not in [path.resolve(), *path.resolve().parents]:
             print(f"wolfpack: the {role} writes documents under docs/ only, not {target}. "
@@ -195,8 +298,12 @@ def act(mode, data, root, role, path, target, snap):
     elif mode == "subagent-start":
         if role in DOCS_ONLY and data.get("agent_id"):
             snap.write_text(json.dumps(sorted(outside_docs(root))))
+        if role in ROLES and data.get("agent_id"):
+            before.write_text(json.dumps(docs_state(root)))
         # The session-start text does not reach subagents. The team's own roles preload the skills, so they get the memory only.
-        context = ("" if role in ROLES else REMINDER) + f"\nwolfpack version: {version()}" + memory(root) + tooling(root, role)
+        b = read_board(root)
+        context = (("" if role in ROLES else REMINDER) + f"\nwolfpack version: {version()}" + (adapt_first(root, b) if role == "adapter" else "")
+                   + memory(root) + tooling(b, role) + (flags_for(b, role) if role in ROLES else ""))
         if context:
             print(json.dumps({"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": context.strip()}}))
     elif mode == "stop" and not data.get("stop_hook_active") and (not role or role in ROLES):
@@ -213,27 +320,39 @@ def act(mode, data, root, role, path, target, snap):
         if role in DOCS_ONLY and snap.is_file():
             new = sorted(outside_docs(root) - set(json.loads(snap.read_text())))
             if new:
-                # A cloud thread does not hold a subagent on this exit code, so the main session checks again when it stops.
+                # A cloud thread does not hold a subagent on this exit code, so the lead thread checks again when it stops.
                 held = json.loads(viol.read_text()) if viol.is_file() else []
                 viol.write_text(json.dumps(held + [[role, line] for line in new]))
                 print(f"wolfpack: files outside docs/ changed while the {role} worked:\n" + "\n".join(new[:20])
                       + "\nThis role writes documents only. Undo your changes to these files. "
                       "If another agent made them, say so in your report.", file=sys.stderr)
                 return 2
-        result = subprocess.run([sys.executable, str(root / "docs" / "_tools" / "check_docs.py"), str(root)],
-                                capture_output=True, text=True, timeout=50)
-        errors = [l for l in result.stdout.splitlines() if l.startswith("ERROR")]
-        if result.returncode == 1 and errors:
-            print("wolfpack: the docs check fails. Fix these before you finish, or tell the Brain why you cannot:\n"
-                  + "\n".join(errors[:20]), file=sys.stderr)
+        if before.is_file():
+            same = json.loads(before.read_text()) == docs_state(root)
+            before.unlink()
+            if same:
+                # shortcut: a document that another agent changed in the same minutes also counts; one run each would need a list per agent
+                print(f"wolfpack: the {role} changed no document under docs/ in this run. Every piece of work leaves its document "
+                      "(`team-charter`, rule 6). Write or update yours from its template. "
+                      "If this run needed none, say why in your report.", file=sys.stderr)
+                return 2
+        why = behind(read_board(root)) if (root / "docs" / "_templates").is_dir() else ""
+        if why:
+            print(f"wolfpack: {why}. The checks of this version cannot judge the project until it is adapted. "
+                  f"Start the `adapter` agent (`project-adaptation`), or tell the Brain why you cannot.", file=sys.stderr)
             return 2
-        git_check = root / "docs" / "_tools" / "check_git.py"
-        if git_check.is_file():
-            result = subprocess.run([sys.executable, str(git_check), str(root)], capture_output=True, text=True, timeout=30)
-            errors = [l for l in result.stdout.splitlines() if l.startswith("ERROR")]
-            if result.returncode == 1 and errors:
-                print("wolfpack: the branch name or a commit message breaks the git conventions (see the `git-conventions` skill). "
-                      "Fix what is not pushed yet; for pushed history, tell the Brain:\n" + "\n".join(errors[:20]), file=sys.stderr)
+        for name, lead_in in (("check_docs.py", "the docs check fails. Fix these before you finish, or tell the Brain why you cannot"),
+                              ("check_git.py", "the branch name or a commit message breaks the git conventions (see the `git-conventions` skill). "
+                                               "Fix what is not pushed yet; for pushed history, tell the Brain")):
+            try:
+                result = subprocess.run([sys.executable, str(CHECKER.with_name(name)), str(root)], capture_output=True, text=True, timeout=25)
+            except subprocess.TimeoutExpired:
+                print(f"wolfpack: {name} gave no answer in 25 seconds, so nothing was checked. Run it yourself and read its output.", file=sys.stderr)
+                return 2
+            if result.returncode:
+                # A check that stops with no ERROR line has crashed: that is not a pass.
+                errors = [l for l in result.stdout.splitlines() if l.startswith("ERROR")] or (result.stderr or result.stdout).strip().splitlines()[-6:]
+                print(f"wolfpack: {lead_in}:\n" + "\n".join(errors[:20]), file=sys.stderr)
                 return 2
     return 0
 

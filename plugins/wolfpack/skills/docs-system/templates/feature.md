@@ -2,7 +2,7 @@
 type: feature
 path: docs/backlog/features/{date}/{name}.md
 index: docs/backlog/index.md
-status: idea | evaluating | approved | designing | building | verifying | shipped | rejected
+status: idea | evaluating | approved | designing | building | verifying | ready | shipped | rejected
 owner: product-strategist
 max_lines: 120
 ui: yes | no
@@ -10,6 +10,7 @@ merge: brain | auto
 security: required | none
 privacy: required | none
 performance: required | none
+size: S | M | L | XL
 ---
 # <Feature title>
 
@@ -21,7 +22,7 @@ Verdict: <Go | Go with changes | Needs research | No-go>
 - Strengths:
 - Weaknesses and risks:
 - Cheaper alternative:
-- Size: <XS | S | M | L | XL>, because <what drives it>
+- Why this size: <what drives it>
 - Security, privacy and performance: <why each is required, or why none>
 - Market evidence: <links to docs/market/>
 - Brief impact: <none | sections that change>
@@ -31,7 +32,7 @@ Verdict: <Go | Go with changes | Needs research | No-go>
 - Out:
 
 ## Acceptance criteria
-- [ ] Given <state>, when <action>, then <result>.
+- [ ] AC-1: Given <state>, when <action>, then <result>.
 
 ## Open questions
 | Question | Recommended answer | Status |
@@ -44,11 +45,11 @@ Verdict: <Go | Go with changes | Needs research | No-go>
 - Decisions:
 
 ## Tasks
-| # | Task | Owner | Status |
-|---|---|---|---|
+| # | Task | Criteria (AC-n) | Parallel with | Owner | Status (todo / doing / done) |
+|---|---|---|---|---|---|
 
 ## Flags
-| Date | From | For | Problem | Status |
+| Date | From | For | Problem | Status (open, done) |
 |---|---|---|---|---|
 
 ## Log

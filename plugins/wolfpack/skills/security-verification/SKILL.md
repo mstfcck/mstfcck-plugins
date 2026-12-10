@@ -2,7 +2,7 @@
 name: security-verification
 description: How the team checks security - the OWASP ASVS 5.0 requirement tables as the fixed criteria list, how to pick the chapters and the level that apply, how to write the security baseline for a project, and how to review a feature or audit a whole project against them. Use before any security check, when writing or changing the security baseline, when deciding whether a feature needs a security review, and when designing anything that touches authentication, authorization, input, files, data, secrets or communication.
 ---
-# Security review
+# Security verification
 
 Follow `team-charter` and `docs-system`. This skill covers security, including the technical protection of data (ASVS V14). Whether the product may hold and use personal data, under which law, is `privacy-compliance`. The criteria list is OWASP ASVS 5.0.0. Its 345 requirements are in `${CLAUDE_SKILL_DIR}/asvs/`, one file per chapter. Every security check starts from these tables, not from memory.
 
@@ -30,13 +30,13 @@ Read only the chapters that apply. Read each of those in full.
 | `V17-webrtc.md` | WebRTC |
 
 ## Level
-The Brain chooses the ASVS level for the project. It is `asvs: 1 | 2 | 3` in `docs/security/baseline.md`. Check every requirement whose `L` is at or below that level. Recommend level 2 for a product that holds personal data or accounts, level 1 for a tool with neither, level 3 only where a failure harms people or money at scale.
+The Brain chooses the ASVS level for the project. The security-reviewer puts the question as one `proposed` decision with a recommended level; the Brain's answer is the frontmatter key `asvs: 1 | 2 | 3` of `docs/security/baseline.md`. Check every requirement whose `L` is at or below that level. Recommend level 2 for a product that holds personal data or accounts, level 1 for a tool with neither, level 3 only where a failure harms people or money at scale.
 
 ## The baseline (once per project, then kept current)
-The security-reviewer writes `docs/security/baseline.md` from the `security-baseline` template, with the architect's facts about the system. It names the assets, the trust boundaries, the threats, the level, and for each of the 17 chapters whether it applies and why. A chapter marked "no" needs a reason a stranger can check. The Brain approves it. Re-check it when the brief changes platforms, tenancy, data or authentication.
+The security-reviewer writes `docs/security/baseline.md` from the `security-baseline` template, with the architect's facts about the system. It names the assets, the trust boundaries, the threats, the level, and for each of the 17 chapters whether it applies and why. A chapter marked "no" needs a reason a stranger can check. The Brain approves it, with its level. Re-check it when the brief changes platforms, tenancy, data or authentication.
 
 ## When a feature needs a review
-A feature has `security: required` when it adds or changes any of these: authentication, sessions or authorization; input that reaches an interpreter, a query, a file path or a URL; personal or sensitive data; secrets, keys or cryptography; file upload or download; an endpoint, a webhook or a call to an outside service; a dependency; build, deploy or server configuration. Otherwise `security: none`, with the reason in the Evaluation section. When in doubt, it is required.
+A feature has `security: required` when it adds or changes any of these: authentication, sessions or authorization; input that reaches an interpreter, a query, a file path or a URL; personal or sensitive data; secrets, keys or cryptography; file upload or download; an endpoint, a webhook or a call to an outside service; a dependency; build, deploy or server configuration. Otherwise `security: none`, with the reason in the Evaluation section. When in doubt, it is required. A change that touches this list is a feature, not a small change from an issue. One exception: a development-only tool (test runner, linter, scanner) set up from a `docs/tooling.md` row is a `chore` issue even though it adds a dependency.
 
 ## Review a feature
 1. Read the baseline, the feature document, the technical design ("Security"), then the diff and the code it connects to.
@@ -48,10 +48,10 @@ A feature has `security: required` when it adds or changes any of these: authent
    - `not verifiable`: it needs a running environment, a device or an account you do not have. List the exact steps for the Brain.
 4. Then look beyond the list, as an attacker: the threats in the baseline, abuse of the business logic, access to another tenant's or user's data, secrets in the diff, what the new dependency brings.
 5. Run the project's own scanners if it has them (secret scan, dependency audit, static analysis). Record the command and the result.
-6. Write `docs/verification/security/YYYYMMDD/{name}.md` from the `security-review` template. `{name}` is the feature's name.
+6. Write `docs/verification/security/YYYYMMDD/{name}.md` from the `security-review` template. `{name}` is the feature's name. What a professional test must confirm goes into the baseline's "For professional review" table.
 
 ## Audit a whole project
-For an existing project, or before a release: do the same over every chapter the baseline marks as applying, with `{name}` = `project-audit`. Split it by chapter when the table passes the line limit. Each failure becomes an issue document with kind `risk`; the Brain puts them on the roadmap.
+For an existing project, or before a release: do the same over every chapter the baseline marks as applying, with `{name}` = `project-audit`. Split it by chapter when the table passes the line limit, and name each part after its chapter: `project-audit-v06`, `project-audit-v08`. The docs check accepts a review name that starts with `project-audit`. Each failure becomes an issue document with kind `risk`; the Brain puts them on the roadmap.
 
 ## Rules
 - **The list first.** Never report "no security problems" without the requirement table behind it.

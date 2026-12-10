@@ -39,6 +39,9 @@ max_lines: 150
 ## Notices and declarations
 <Where the privacy notice lives, in which languages. Store privacy declarations per platform. Date each was last compared with the code.>
 
+## Tools
+<The privacy rows of docs/tooling.md, or "None." when no check of this baseline runs from a tool. The privacy-reviewer fills the gaps (`toolchain`).>
+
 ## For professional review
 | Question for a lawyer | Why we cannot settle it | Status (open / reviewed on DATE by WHOM) |
 |---|---|---|

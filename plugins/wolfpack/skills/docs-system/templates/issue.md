@@ -4,12 +4,14 @@ path: docs/backlog/issues/{date}/{name}.md
 index: docs/backlog/index.md
 status: open | in-progress | resolved | wont-fix
 owner: any
+kind: bug | chore | debt | risk | question
+severity: blocking | high | normal | low
+feature: <the name of the feature this belongs to, or none>
 max_lines: 60
 ---
 # <Issue title>
 
 ## Summary
-Kind: <bug | debt | risk | question>  ·  Severity: <blocking | high | normal | low>
 <What is wrong, in 1 to 3 sentences.>
 
 ## Evidence

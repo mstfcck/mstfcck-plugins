@@ -4,6 +4,7 @@ path: docs/decisions/{date}/{name}.md
 index: docs/decisions/index.md
 status: proposed | accepted | superseded
 owner: any
+feature: <the name of the feature this decides for, or none>
 max_lines: 60
 ---
 # <Decision, as a statement>

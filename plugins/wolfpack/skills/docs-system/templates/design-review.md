@@ -6,13 +6,13 @@ status: approved | changes-required
 owner: design-reviewer
 max_lines: 140
 ---
-# Design review: <feature>
+# Design review: <feature, issue or scope>
 
 ## Verdict
 <Approved | Changes required>. Reviewed: <design artifact URL, design export, or UI diff>.
 
 ## Results
-| Checklist item | Result (Pass / Fail blocking / Fail / N/A / Not verifiable) | Evidence |
+| Checklist item | Result (pass / fail / not applicable / not verifiable) | Evidence |
 |---|---|---|
 
 ## Accessibility (WCAG 2.2)
@@ -20,12 +20,15 @@ max_lines: 140
 | SC | Result (pass / fail / not applicable / not verifiable) | Evidence (measured value, file:line, artboard) |
 |---|---|---|
 
-## Fixes required
-| # | Problem (who is affected, and how) | Where | Fix | If we skip it |
-|---|---|---|---|---|
+## Findings
+<One row for each `fail`. A failure that blocks is severity blocking. The concrete case names who is affected, and how.>
+| # | Severity (blocking / should fix) | Where | What goes wrong (the concrete case) | Fix | If we skip it |
+|---|---|---|---|---|---|
 
-## Not verifiable
-<What could not be checked, and what is needed to check it.>
+## Manual steps for the Brain
+<Exact steps for every "not verifiable" row: the device, the assistive technology, the flow.>
+
+## Not checked
 
 ## Regressions
 <Compared with the previous review of the same feature.>
