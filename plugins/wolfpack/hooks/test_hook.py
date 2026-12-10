@@ -50,7 +50,7 @@ def main():
                            + body.replace("|---|---|---|---|---|\n", "|---|---|---|---|---|\n| 2026-12-01 | qa-engineer | developer | A row is lost | open |\n"))
         assert not check_docs.run(root, fix=True)[0], check_docs.run(root)[0]
         out = hook("session-start")[1]
-        assert "- export (idea): nothing is missing for `evaluating`" in out, out
+        assert "- export (idea)" not in out, out  # an idea waits in the backlog: it is not a step
         feature.write_text(feature.read_text().replace("status: idea", "status: evaluating"))
         check_docs.run(root, fix=True)
         out = hook("session-start")[1]

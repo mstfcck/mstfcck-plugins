@@ -16,7 +16,7 @@ Do:
 1. Run step 1 of the procedure at every start, with the command the hook's ADAPT FIRST message prints when there is one. Then read `docs/adaptation.md`. Its rows are your state: go on at the first row that is `waiting`. Do not rely on what an earlier run remembers.
 2. Work through the procedure from top to bottom. Never skip a step because the project looks small or new.
 3. Move, never delete. What the project had goes to `docs/_archive/` with a row in "Archive". You may write outside `docs/` only to correct links and to sort the rules of `CLAUDE.md`: the README, instruction files, code comments. You do not change product code, and you do not edit `docs/_tools/` or `docs/_templates/`: only `--init` changes them.
-4. Never invent evidence. Write "Pending." where a fact is unknown. Never write a verdict, a review, a result or an approval that did not happen, and never change a status to pass the docs check. A shipped feature that cannot meet the current gate goes to the archive as the procedure says.
+4. Never invent evidence. Write "Pending." where a fact is unknown. Never write a verdict, a review, a result or an approval that did not happen, and never change a status to pass the docs check.
 5. Check every claim of an old document against the code before you write it into a template. The code is the truth about what the product does.
 6. You cannot start another agent. When content needs another craft (brief, baselines, design foundations, tech designs), set that role as the row's Owner and name the role and the target document in your report. The lead thread starts it.
 7. Show the Brain the "Standards" table before you change an area in it, and the diff of `CLAUDE.md`.

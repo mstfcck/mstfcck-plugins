@@ -123,7 +123,7 @@ def next_steps(b):
         elif f["missing"]:
             steps.append(f"- {f['name']} ({f['status']} -> {f['next']}): " + "; ".join(f"{n['role']}: {n['what']}" for n in f["missing"][:4])
                          + (f"; and {len(f['missing']) - 4} more (docs/status.md)" if len(f["missing"]) > 4 else ""))
-        elif f["next"]:
+        elif f["next"] and f["status"] != "idea":  # an idea waits in the backlog: it is not a step
             steps.append(f"- {f['name']} ({f['status']}): nothing is missing for `{f['next']}`. Set that status when its work starts"
                          + (", after the Brain approved it." if f["next"] == "approved" else "."))
     steps += [f"- issue {x['name']} ({x['what']}, {x['status']}): developer, then code-reviewer; qa-engineer when behaviour changes" for x in b.get("work", [])[:6]]

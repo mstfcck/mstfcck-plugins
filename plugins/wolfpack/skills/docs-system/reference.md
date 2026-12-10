@@ -38,13 +38,13 @@ Read this when you need the full layout, the checker's options or the list of ga
 
 - Where the owner is `any`, `owner:` is the role that writes the document. For every other type, `owner:` must be the role in this table.
 - `YYYYMMDD` is the creation date and equals `created`. It never changes; the document is updated in place.
-- `{name}` is kebab-case. **Every document about one feature uses the feature's name** (design brief, design review, tech design, code review, security review, privacy review, QA report). A review of an issue uses the issue's name; a review of the whole project starts with `project-audit`. The gates find documents by this name. A name is used by one feature or one issue only.
+- `{name}` is kebab-case. **Every document about one feature uses the feature's name** (design brief, design review, tech design, code review, security review, privacy review, QA report). A review of an issue uses the issue's name; a review of the whole project starts with `project-audit`. The gates find documents by this name only: a document with another name (a project-level design, a review of one part) counts for no gate. A name is used by one feature or one issue only.
 - A new review of the same feature is a new document in a new date folder. The latest one counts.
 - `docs/index.md` and each area's `index.md` are generated. Never edit them by hand.
 - `docs/wolfpack/feedback/` holds feedback about wolfpack itself, per `self-assessment`. `python3 docs/_tools/check_docs.py --feedback` prints the open entries and the hook's blocks as one report.
 - `python3 docs/_tools/check_docs.py --stats` prints who worked on what and how many tokens it took: by role, by model, by branch and for the latest runs. The hook records the rows in `.git/wolfpack/runs.jsonl` when an agent or a session stops; they stay on this machine and are never committed.
 - `docs/memory.md` holds the Brain's standing decisions. `--init` creates it. The hooks give its text to every session and subagent. `team-charter` rule 12 says when to add a row.
-- `docs/_templates/` holds the templates, `docs/_tools/` the docs check, `check_git.py` (`git-conventions`) and `wolfpack.json` (the installed wolfpack version). Nobody edits them, the lead thread included: the hook blocks it. They change only through `--init`.
+- `docs/_templates/` holds the templates, `docs/_tools/` the docs check, `check_git.py` (`git-conventions`) and `wolfpack.json` (the installed wolfpack version, and `settled`: the documents that were shipped, resolved or released before it, whose gates are not judged again). Nobody edits them, the lead thread included: the hook blocks it. They change only through `--init`.
 - `docs/_archive/` holds what the project had before it took this form, at the same paths, until the Brain deletes it. Never edit it. Never link to it from a new document. Each file needs a row in `docs/adaptation.md`.
 - No other folder under `docs/` may start with `_`.
 
@@ -62,11 +62,10 @@ Form errors:
 - `created` is not the folder date; not `created <= updated <= today`; `owner` is not the template's owner (unless it says `any`);
 - status or extra key not in the template's list; missing section; document over its line limit;
 - a template placeholder line left unfilled; a broken link to another file;
-- feature: size XS; a flag row without 5 cells (date, from, for = a role name, problem, `open` or `done`);
+- feature: size XS; a flag row without 5 cells (date, from, for = a role name, problem, a status that starts with `open` or `done`; a note may follow, as in `done 2026-12-06: measured`);
 - issue: `Kind:` not in `bug | chore | debt | risk | question`, `Severity:` not in `blocking | high | normal | low`;
 - issue or decision without a line `Feature: <feature name>` or `Feature: none`;
 - a tool row without 9 cells, a listed status and one role as owner;
-- a review, tech design or design brief whose name is not a feature's (a review: or an issue's) and does not start with `project-audit`;
 - a feature and an issue with the same name; a folder under `docs/` that starts with `_` and is not `_templates`, `_tools`, `_archive`;
 - a research or market document that is `current` but not updated for more than 183 days;
 - an open feedback entry that names a file of the project (feedback leaves the project);

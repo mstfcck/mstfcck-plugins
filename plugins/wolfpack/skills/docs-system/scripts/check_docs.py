@@ -18,6 +18,7 @@ The stage gates (GATES below) are the single source of truth for order of work.
 """
 import datetime
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -45,8 +46,6 @@ ISSUE_KINDS = ("bug", "chore", "debt", "risk", "question")
 SEVERITIES = ("blocking", "high", "normal", "low")
 CODE_KINDS = ("bug", "chore", "debt")  # an issue of these kinds changes code, so it needs a code review before it is resolved
 REVIEWS = ("code-review", "design-review", "security-review", "privacy-review", "qa-report")
-NAMED = REVIEWS + ("tech-design", "design-brief")  # documents that carry the name of the feature or issue they are about
-AUDIT = "project-audit"  # a review of the whole project, not of one feature
 INSTALLED = ("_templates", "_tools", "_archive")  # the only folders under docs/ that hold no documents of a type
 EMPTY = {"", "none", "pending", "n/a", "tbd", "todo"}  # a section that says nothing
 # A draft of these is the team's own work: the owner role approves it, not the Brain.
@@ -130,9 +129,14 @@ def flag_rows(body):
     return table_rows(section(body, "Flags"))
 
 
+def flag_state(row):
+    """The first word of the status cell: `open` or `done`. A note may follow it (`done 2026-12-06: measured`)."""
+    return (re.match(r"[A-Za-z-]+", row[-1]) or [""])[0] if row else ""
+
+
 def open_flags(body):
     """A row that is not `done` is open. A row with a wrong form is open too: it must not get lost."""
-    return [r for r in flag_rows(body) if r[-1] != "done"]
+    return [r for r in flag_rows(body) if flag_state(r) != "done"]
 
 
 def tool_rows(body):
@@ -264,9 +268,9 @@ def scan(root, templates, today):
         kind = meta.get("type")
         if kind == "feature":
             for r in flag_rows(body):
-                if len(r) != 5 or not is_date(r[0], "%Y-%m-%d") or r[2] not in ROLES or r[4] not in ("open", "done"):
+                if len(r) != 5 or not is_date(r[0], "%Y-%m-%d") or r[2] not in ROLES or flag_state(r) not in ("open", "done"):
                     errors.append(f"{rel}: the flag row '{' | '.join(r)[:60]}' needs 5 cells: a YYYY-MM-DD date, from, for (a role name), "
-                                  "problem, and status open or done. Write a `|` in a cell as `\\|`.")
+                                  "problem, and a status that starts with open or done. Write a `|` in a cell as `\\|`.")
             if re.search(r"^- Size:\s*XS\b", body, re.M):
                 errors.append(f"{rel}: size XS is not a feature. Work of one task starts from an issue document (`feature-workflow`).")
         if kind == "issue":
@@ -280,9 +284,6 @@ def scan(root, templates, today):
                 if len(r) != 9 or r[4].lower() not in ("in use", "to set up", "gap", "not needed") or r[-1] not in ROLES:
                     errors.append(f"{rel}: the tool row '{' | '.join(r)[:60]}' needs 9 cells, a status of in use | to set up | gap | not needed, "
                                   "and one role name as its owner")
-        if kind in NAMED and Path(rel).stem not in features | (issues if kind in REVIEWS else set()) and not Path(rel).stem.startswith(AUDIT):
-            errors.append(f"{rel}: its name must be the name of a feature" + (", of an issue," if kind in REVIEWS else "")
-                          + f" or start with '{AUDIT}'. The gates find a document by this name.")
         n = long_sentences(body)
         if n:
             warnings.append(f"{rel}: {n} sentence(s) over {MAX_WORDS} words")
@@ -294,7 +295,7 @@ def scan(root, templates, today):
     return errors, warnings, indexes, found
 
 
-def gates(found):
+def gates(found, settled=()):
     """Stage gates: a status must be backed by the documents of the earlier stages.
     Return (errors, {feature path: (next status, [(role, what that status still needs)])})."""
     errors, by = [], {}
@@ -400,15 +401,16 @@ def gates(found):
         if status not in ORDER:
             continue
         level, name = ORDER.index(status), Path(rel).stem
-        errors += [f"{rel}: status '{status}' needs {what}" for _, what in need_at(level, name, meta, body, status != "shipped")]
+        if not (status == "shipped" and rel in settled):
+            errors += [f"{rel}: status '{status}' needs {what}" for _, what in need_at(level, name, meta, body, status != "shipped")]
         if level + 1 < len(ORDER):
             missing[rel] = (ORDER[level + 1], need_at(level + 1, name, meta, body, True))
     # A small change starts from an issue. It skips design and architecture, never the code review.
     for rel, meta, body in by.get("issue", []):
-        if meta.get("status") == "resolved" and field(body, "Kind") in CODE_KINDS and latest("code-review", Path(rel).stem)[1] != "approved":
+        if meta.get("status") == "resolved" and rel not in settled and field(body, "Kind") in CODE_KINDS and latest("code-review", Path(rel).stem)[1] != "approved":
             errors.append(f"{rel}: status 'resolved' needs the latest code-review '{Path(rel).stem}' approved (an issue of kind {' | '.join(CODE_KINDS)} changes code)")
     for rel, meta, body in by.get("release", []):
-        if meta.get("status") == "released" and failed(table_rows(section(body, "Readiness")), 1):
+        if meta.get("status") == "released" and rel not in settled and failed(table_rows(section(body, "Readiness")), 1):
             errors.append(f"{rel}: status 'released' needs a result in every row of its 'Readiness' table, and no fail")
     return errors, missing
 
@@ -552,7 +554,7 @@ def render_index(index, entries, all_indexes):
 def check(root, today=None):
     """Read every document once. Return (errors, warnings, indexes, found, missing, adaptation state)."""
     errors, warnings, indexes, found = scan(root, load_templates(root / "docs" / "_templates"), today or datetime.date.today())
-    gate_errors, missing = gates(found)
+    gate_errors, missing = gates(found, stamp(root).get("settled", ()))
     adapt_errors, state = adaptation(root, found)
     return errors + gate_errors + adapt_errors, warnings, indexes, found, missing, state
 
@@ -600,18 +602,84 @@ def version():
     return ""
 
 
+def stamp(root):
+    """docs/_tools/wolfpack.json: the installed version, and the documents that were settled before it (`migrate`)."""
+    try:
+        data = json.loads((root / "docs" / "_tools" / "wolfpack.json").read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
 def installed(root):
     """How the project's copy of wolfpack compares with this one: its version, and each installed file that is not the same.
     An empty list and equal versions mean that the project's checker and templates are this wolfpack's, byte for byte."""
     docs, src = root / "docs", template_source()
-    try:
-        mine = str(json.loads((docs / "_tools" / "wolfpack.json").read_text(encoding="utf-8"))["version"])
-    except (OSError, ValueError, KeyError):
-        mine = ""
+    mine = str(stamp(root).get("version", ""))
     pairs = [(HERE / n, docs / "_tools" / n) for n in ("check_docs.py", "check_git.py")] + [(f, docs / "_templates" / f.name) for f in sorted(src.glob("*.md"))]
     differs = [b.relative_to(root).as_posix() for a, b in pairs if not b.is_file() or a.read_bytes() != b.read_bytes()]
     differs += [f.relative_to(root).as_posix() for f in sorted((docs / "_templates").glob("*")) if not (src / f.name).is_file()]
     return {"project": mine, "plugin": version(), "differs": differs}
+
+
+# A section that has a new name in this version: {type: {old heading: new heading}}.
+RENAMED = {"design-review": {"## Fixes required": "## Findings", "## Not verifiable": "## Manual steps for the Brain"}}
+RECORDS = REVIEWS + ("qa-report",)  # dated evidence: nobody can write its missing part after the fact
+SETTLED = {"feature": "shipped", "issue": "resolved", "release": "released"}
+LINK = re.compile(r"(\]\()([^)#\s]+)([^)]*\))")
+
+
+def migrate(root, templates, renamed):
+    """Bring the documents of an older wolfpack to this version's form, as far as a machine can without a judgement:
+    links to a file that moved, a section with a new name, the owner of a type, the status word of a flag, the `Feature:` line
+    where the links name one feature, and a "not recorded" line for a section that an old review cannot have.
+    Return the documents that were shipped, resolved or released before this version: nobody can make their evidence now,
+    so the gates of this version do not judge them. Their form is checked like every other document."""
+    docs, settled, note = root / "docs", set(), f"Not recorded: this document is older than wolfpack {version()}."
+    renamed = {a.resolve(): b.resolve() for a, b in renamed.items()}
+    features = {f.stem for f in (docs / "backlog" / "features").glob("*/*.md")}
+    files = [f for f in docs.rglob("*.md") if not f.relative_to(docs).parts[0].startswith("_")] + [f for f in root.glob("*.md")]
+    for f in files:
+        old = f.read_text(encoding="utf-8", errors="replace")
+
+        def link(m):
+            target = (f.parent / m.group(2)).resolve() if "://" not in m.group(2) else None
+            return m.group(1) + os.path.relpath(renamed[target], f.parent).replace(os.sep, "/") + m.group(3) if target in renamed else m.group(0)
+        text = LINK.sub(link, old) if renamed else old
+        meta, body = parse(text)
+        t = templates.get(meta.get("type")) if docs in f.parents else None
+        if t:
+            head = text[:len(text) - len(body)]
+            if t["owner"] != "any" and meta.get("owner") != t["owner"]:
+                head = re.sub(r"^owner:.*$", f"owner: {t['owner']}", head, count=1, flags=re.M)
+            for a, b in RENAMED.get(meta["type"], {}).items():
+                if b not in headings(body):
+                    body = re.sub(rf"^{re.escape(a)}[ \t]*$", b, body, count=1, flags=re.M)
+            if meta["type"] in RECORDS:
+                for h in [h for h in t["headings"] if h not in headings(body)]:
+                    at = body.find("\n## Log")
+                    body = (body[:at].rstrip("\n") + f"\n\n{h}\n{note}\n" + body[at:]) if at >= 0 else body.rstrip("\n") + f"\n\n{h}\n{note}\n"
+            if meta["type"] == "feature":
+                lines = body.split("\n")
+                for i, l in enumerate(lines):
+                    row = cells(l) if l.lstrip().startswith("|") else []
+                    if len(row) == 5 and is_date(row[0], "%Y-%m-%d") and re.match(r"(?i)(closed|resolved|fixed|open)\b", row[4]) and flag_state(row) not in ("open", "done"):
+                        word = "open" if row[4].lower().startswith("open") else "done"
+                        lines[i] = (word + re.sub(r"^[A-Za-z]+", "", row[4])).join(l.rsplit(row[4], 1))
+                body = "\n".join(lines)
+            if meta["type"] in ("issue", "decision") and not field(body, "Feature"):
+                named = {Path(m.group(2)).stem for m in LINK.finditer(body)
+                         if "://" not in m.group(2) and (docs / "backlog" / "features").resolve() in (f.parent / m.group(2)).resolve().parents} & features
+                value = named.pop() if len(named) == 1 else "" if named else "none"
+                after = r"^(Kind:.*)$" if meta["type"] == "issue" and re.search(r"^Kind:", body, re.M) else r"^(## (?:Summary|Context)[ \t]*)$"
+                if value:
+                    body = re.sub(after, lambda m: f"{m.group(1)}\nFeature: {value}", body, count=1, flags=re.M)
+            text = head + body
+            if meta.get("status") == SETTLED.get(meta["type"]):
+                settled.add(f.relative_to(root).as_posix())
+        if text != old:
+            f.write_text(text, encoding="utf-8")
+    return settled
 
 
 def init(root, ci=False):
@@ -629,12 +697,15 @@ def init(root, ci=False):
     tools.mkdir(parents=True, exist_ok=True)
     shutil.copy(Path(__file__).resolve(), tools / "check_docs.py")
     shutil.copy(HERE / "check_git.py", tools / "check_git.py")  # branch names and commit messages
-    (tools / "wolfpack.json").write_text(json.dumps({"version": version()}) + "\n", encoding="utf-8")
+    before = stamp(root)
     (tools / "legacy.txt").unlink(missing_ok=True)  # the list of exempt documents of older versions: they go to the archive now
     old = docs / "adoption.md"  # its name before 0.29.0
     if old.is_file() and not (docs / "adaptation.md").exists():
         (docs / "adaptation.md").write_text(old.read_text(encoding="utf-8").replace("type: adoption\n", "type: adaptation\n", 1), encoding="utf-8")
         old.unlink()
+        renamed = {old: docs / "adaptation.md"}
+    else:
+        renamed = {}
     types, moved = set(load_templates(dst)), []
     for f in sorted(docs.rglob("*.md")):
         rel = f.relative_to(docs)
@@ -647,6 +718,11 @@ def init(root, ci=False):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(f), str(target))
         moved.append(rel.as_posix())
+        renamed[f] = target
+    settled = set(before.get("settled", []))
+    if str(before.get("version", "")) != version():
+        settled |= migrate(root, load_templates(dst), renamed)
+    (tools / "wolfpack.json").write_text(json.dumps({"version": version(), "settled": sorted(settled)}, indent=1) + "\n", encoding="utf-8")
     memory = docs / "memory.md"
     if not memory.exists():  # the Brain's standing decisions; the hooks give it to every session and subagent
         body = parse((dst / "memory.md").read_text(encoding="utf-8"))[1]
@@ -746,6 +822,38 @@ def selftest():
         put(old, "type: adaptation", "type: adoption")
         assert init(root) == [] and "type: adaptation" in doc.read_text() and not old.exists()
 
+    # an older wolfpack: what a machine can bring to this version's form, it does; what was settled before is not judged again
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        make, put, add_row, check, now = lab(root)
+        init(root)
+        feature = make("feature", "docs/backlog/features/20261201/export.md", "idea")
+        add_row(feature, "Flags", "| 2026-12-02 | developer | architect | No folder picker | Closed 2026-12-03: built |")
+        issue = make("issue", "docs/backlog/issues/20261201/old-bug.md", "resolved")
+        put(issue, "Feature: none\n", "")
+        put(issue, "## Links\n", "## Links\n- [feature](../../features/20261201/export.md), [notes](../../../old.md)\n")
+        free = make("issue", "docs/backlog/issues/20261201/no-link.md", "open")
+        put(free, "Feature: none\n", "")
+        review = make("design-review", "docs/design/reviews/20261202/export.md", "approved")
+        for old, new in (("## Findings", "## Fixes required"), ("## Manual steps for the Brain", "## Not verifiable"), ("## Not checked", "## Notes")):
+            put(review, old, new)
+        research = make("research", "docs/research/20261201/hls.md", "current")
+        put(research, "owner: domain-researcher", "owner: architect")
+        (root / "docs/old.md").write_text("# Old\n", encoding="utf-8")
+        (root / "docs/_tools/wolfpack.json").write_text('{"version": "0.20.1"}', encoding="utf-8")
+        assert init(root) == ["old.md"]
+        check("docs/_archive holds 1 file(s) and docs/adaptation.md is missing")
+        assert "| done 2026-12-03: built |" in feature.read_text(), feature.read_text()
+        assert "Kind: bug  ·  Severity: normal\nFeature: export\n" in issue.read_text() and "(../../../_archive/old.md)" in issue.read_text(), issue.read_text()
+        assert "Feature: none" in free.read_text() and "owner: domain-researcher" in research.read_text()
+        text = review.read_text()
+        assert "## Findings" in text and "## Manual steps for the Brain" in text and "## Not checked\nNot recorded: this document is older" in text, text
+        assert stamp(root)["settled"] == ["docs/backlog/issues/20261201/old-bug.md"], stamp(root)
+        put(free, "status: open", "status: resolved")  # resolved under this version: it needs its review
+        assert init(root) == [] and len(stamp(root)["settled"]) == 1
+        make("adaptation", "docs/adaptation.md", "in-progress")
+        check("no-link.md: status 'resolved' needs the latest code-review 'no-link' approved")
+
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         make, put, add_row, check, now = lab(root)
@@ -757,9 +865,9 @@ def selftest():
         feature = make("feature", name, "idea")
         assert run(root, today=today)[0] == [f"{i}: out of date. Run check_docs.py --fix" for i in ("docs/backlog/index.md", "docs/index.md", STATUS)]
         check()
-        stamp = (root / STATUS).stat().st_mtime_ns
+        mtime = (root / STATUS).stat().st_mtime_ns
         check()
-        assert (root / STATUS).stat().st_mtime_ns == stamp  # a board that is already right is not written again
+        assert (root / STATUS).stat().st_mtime_ns == mtime  # a board that is already right is not written again
         assert "[feature](features/20261201/sample-feature.md)" in (root / "docs/backlog/index.md").read_text()
         for old, new, expect in (
                 ("ui: no\n", "", "frontmatter 'ui' must be one of yes | no"),
@@ -813,7 +921,6 @@ def selftest():
         check("'current' but not updated for")
         make("research", "docs/research/20260101/hls.md", "outdated", updated="2026-01-01")
         stray = make("code-review", "docs/verification/code-reviews/20261203/sample-featur.md", "approved")
-        check("its name must be the name of a feature, of an issue, or start with 'project-audit'")
         stray.rename(stray.with_name("project-audit-v06.md"))
         check()
 
