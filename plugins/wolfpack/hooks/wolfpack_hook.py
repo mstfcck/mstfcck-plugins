@@ -17,6 +17,8 @@ ROLES = {"product-strategist", "market-hunter", "domain-researcher", "uxui-desig
          "architect", "developer", "code-reviewer", "security-reviewer", "privacy-reviewer", "qa-engineer", "docs-keeper"}
 # Roles that write documents only. The architect (spikes), developer and qa-engineer (tests) write code.
 DOCS_ONLY = ROLES - {"architect", "developer", "qa-engineer"}
+# The band and the hook read the board with the plugin's own checker, so an old copy in a project cannot give old figures.
+CHECKER = Path(__file__).resolve().parents[1] / "skills" / "docs-system" / "scripts" / "check_docs.py"
 REMINDER = """wolfpack is active in this repository.
 - Load the `team-charter` and `docs-system` skills before you work. Follow `feature-workflow`.
 - The user is the Brain. Evaluate and challenge an idea before design or code. Never fake feasibility.
@@ -62,6 +64,33 @@ def tooling(root, role):
               "A role that cannot set it up ends its report with a `Tool actions` list, and the lead thread then starts "
               "the set-up task itself without asking the Brain (size XS or S, no cost, no secret, nothing sent to a third party). "
               "A narrow request is not a reason to leave the gap open.")
+
+
+def stale(root):
+    """The project's copy of the checker, when it is not this version's: the newer gates do not run there until it is updated."""
+    mine = root / "docs" / "_tools" / "check_docs.py"
+    if not CHECKER.is_file() or mine.read_bytes() == CHECKER.read_bytes():
+        return ""
+    return (f"\n- docs/_tools/check_docs.py is not the checker of wolfpack {version()}: its newer checks do not run here. "
+            f"Update it with `python3 \"{CHECKER}\" --init`, fix what it reports, and say so in your report.")
+
+
+def flags_for(root, role):
+    """Open flags for this role, so a flag reaches its owner when the owner starts, not when someone remembers it."""
+    try:
+        out = subprocess.run([sys.executable, str(CHECKER), "--board", str(root)], capture_output=True, text=True, timeout=8).stdout
+        rows = [f"- {x['title']} (docs/{x['path']}): {x['what']}" for x in json.loads(out)["flags"] if x.get("role") == role]
+    except Exception:  # an old project, or no answer in time: the agent starts without the list
+        return ""
+    if not rows:
+        return ""
+    return ("\n\nOpen flags for you:\n" + "\n".join(rows[:15])
+            + "\nDo the ones that belong to your task and set their row to `done`. Name the others in your report.")
+
+
+def docs_state(root):
+    """Each document with its time and size, to see at the stop whether the agent left a document."""
+    return {f.relative_to(root).as_posix(): [f.stat().st_mtime_ns, f.stat().st_size] for f in (root / "docs").rglob("*.md")}
 
 
 def find_root(cwd):
@@ -163,6 +192,7 @@ def main():
         return 0
     role = (data.get("agent_type") or "").split(":")[-1]
     snap = state_dir(root) / f"agent-{data.get('agent_id')}.json"
+    before = state_dir(root) / f"docs-{data.get('agent_id')}.json"
     if mode == "stop":
         try:
             record(root, data, role)
@@ -170,7 +200,7 @@ def main():
             log(root, f"record skipped: {e}")
     said = io.StringIO()
     with contextlib.redirect_stderr(said):
-        code = act(mode, data, root, role, path, target, snap)
+        code = act(mode, data, root, role, path, target, snap, before)
     if code == 2:
         # Every block is recorded, so the feedback report does not depend on what an agent remembers.
         with (state_dir(root) / "blocks.jsonl").open("a", encoding="utf-8") as f:
@@ -184,9 +214,9 @@ def main():
     return code
 
 
-def act(mode, data, root, role, path, target, snap):
+def act(mode, data, root, role, path, target, snap, before):
     if mode == "session-start":
-        print(REMINDER + f"\n- wolfpack version: {version()}" + memory(root) + tooling(root, role))
+        print(REMINDER + f"\n- wolfpack version: {version()}" + stale(root) + memory(root) + tooling(root, role))
     elif mode == "pre-tool" and role in DOCS_ONLY:
         if (root / "docs").resolve() not in [path.resolve(), *path.resolve().parents]:
             print(f"wolfpack: the {role} writes documents under docs/ only, not {target}. "
@@ -195,8 +225,11 @@ def act(mode, data, root, role, path, target, snap):
     elif mode == "subagent-start":
         if role in DOCS_ONLY and data.get("agent_id"):
             snap.write_text(json.dumps(sorted(outside_docs(root))))
+        if role in ROLES and data.get("agent_id"):
+            before.write_text(json.dumps(docs_state(root)))
         # The session-start text does not reach subagents. The team's own roles preload the skills, so they get the memory only.
-        context = ("" if role in ROLES else REMINDER) + f"\nwolfpack version: {version()}" + memory(root) + tooling(root, role)
+        context = (("" if role in ROLES else REMINDER) + f"\nwolfpack version: {version()}" + memory(root) + tooling(root, role)
+                   + (flags_for(root, role) if role in ROLES else ""))
         if context:
             print(json.dumps({"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": context.strip()}}))
     elif mode == "stop" and not data.get("stop_hook_active") and (not role or role in ROLES):
@@ -219,6 +252,15 @@ def act(mode, data, root, role, path, target, snap):
                 print(f"wolfpack: files outside docs/ changed while the {role} worked:\n" + "\n".join(new[:20])
                       + "\nThis role writes documents only. Undo your changes to these files. "
                       "If another agent made them, say so in your report.", file=sys.stderr)
+                return 2
+        if before.is_file():
+            same = json.loads(before.read_text()) == docs_state(root)
+            before.unlink()
+            if same:
+                # shortcut: a document that another agent changed in the same minutes also counts; one run each would need a list per agent
+                print(f"wolfpack: the {role} changed no document under docs/ in this run. Every piece of work leaves its document "
+                      "(`team-charter`, rule 6). Write or update yours from its template. "
+                      "If this run needed none, say why in your report.", file=sys.stderr)
                 return 2
         result = subprocess.run([sys.executable, str(root / "docs" / "_tools" / "check_docs.py"), str(root)],
                                 capture_output=True, text=True, timeout=50)

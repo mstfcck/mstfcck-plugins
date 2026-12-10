@@ -13,19 +13,28 @@ export type BandAgent = {
 /** The lead thread: the session itself. */
 export type BandLead = { model: string; usd: number; context: number }
 
-/** How the Brain looks at the band: the open tab, and one line or all of it. */
-export type BandView = { tab: 'board' | 'agents' | 'features' | 'feedback'; isCompact: boolean; page: number }
+/** How the Brain looks at the band: the open tab, one line or all of it, the page of a table, and the list behind a figure of the board. */
+export type BandView = {
+  tab: 'board' | 'agents' | 'features' | 'feedback'
+  isCompact: boolean
+  page: number
+  list: '' | 'waiting' | 'blockers' | 'flags' | 'tools'
+}
 
 /** The document shown in the pane, or null before the Brain opened one. */
 export type BandDoc = { title: string; file: string } | null
 
-/** What docs/status.md says, or null where the repository has no wolfpack docs system. */
+/** One document a figure of the board counts: its title, its path under docs/, and why it is counted. */
+export type BandItem = { title: string; path: string; what: string }
+
+/** What `check_docs.py --board` printed at the time `at`, or null where the repository has no wolfpack docs system. */
 export type BandBoard = {
-  version: string
-  waiting: number
-  blockers: number
-  tools: number
-  feedback: number
+  at: number
+  errors: number
+  waiting: BandItem[]
+  blockers: BandItem[]
+  flags: BandItem[]
+  tools: BandItem[]
   entries: { title: string; path: string; kind: string; severity: string; created: string }[]
   features: { name: string; path: string; status: string; size: string }[]
 } | null

@@ -22,11 +22,15 @@ const AGENTS = [
 const LEAD = { model: 'fable-5-2', usd: 2.58, context: 41.2 }
 const VERSION = '0.20.0'
 const BOARD = {
-  version: '0.20.0',
-  waiting: 2,
-  blockers: 1,
-  tools: 0,
-  feedback: 1,
+  at: 70000,
+  errors: 0,
+  waiting: [
+    { title: 'Search without a server', path: 'decisions/20261205/search-without-a-server.md', what: 'decide: decision' },
+    { title: 'Note search', path: 'architecture/20261205/note-search.md', what: 'approve: tech-design, draft' },
+  ],
+  blockers: [{ title: 'Note search', path: 'verification/qa/20261205/note-search.md', what: 'qa-report: failed' }],
+  flags: [],
+  tools: [],
   entries: [{ title: 'The hook blocked a docs-only role wrongly', path: 'wolfpack/feedback/20261203/hook-blocked.md', kind: 'check-wrong', severity: 'medium', created: '2026-12-03' }],
   features: [
     { name: 'export-csv', path: 'backlog/features/20261201/export-csv.md', status: 'building', size: 'M' },
@@ -34,36 +38,18 @@ const BOARD = {
   ],
 }
 
-const STATUS = `---
-type: status
----
-# Status
+// What `check_docs.py --board` prints for a small project.
+const PRINTED = JSON.stringify({
+  waiting: [{ title: 'Search without a server', path: 'decisions/20261205/search-without-a-server.md', what: 'decide: decision' }],
+  blockers: [],
+  flags: [{ title: 'Note search', path: 'backlog/features/20261205/note-search.md', what: 'for developer: the index is not saved', role: 'developer' }],
+  tools: [{ title: 'Tooling', path: 'tooling.md', what: 'gap: Accessibility check on web' }],
+  features: [{ title: 'Note search', name: 'note-search', path: 'backlog/features/20261205/note-search.md', status: 'evaluating', size: 'S' }],
+  feedback: [],
+  errors: 2,
+})
 
-## Waiting for the Brain
-| Document | Type | Status | Created |
-|---|---|---|---|
-| ["Search without a server"](decisions/20261205/search-without-a-server.md) | decision | proposed | 2026-12-05 |
-
-## Features
-| Feature | Status | Size | Security | Privacy | Performance | Merge | Still missing for the next stage |
-|---|---|---|---|---|---|---|---|
-| ["Note search"](backlog/features/20261205/note-search.md) | evaluating | S | none | none | none | brain | - |
-
-## Blockers and flags
-None.
-
-## Debt
-- tooling, gap: Accessibility check on web ([Tooling](tooling.md))
-- [An issue](backlog/issues/20261205/an-issue.md)
-
-## wolfpack feedback
-None.
-
-## Health
-- Open issues: 1
-`
-
-const stateOf = (view: { tab: string; isCompact: boolean; page?: number }) => (_: unknown, e: { key: string }) => ({
+const stateOf = (view: { tab: string; isCompact: boolean; page?: number; list?: string }) => (_: unknown, e: { key: string }) => ({
   value: {
     value:
       e.key === 'agents' ? AGENTS : e.key === 'lead' ? LEAD : e.key === 'board' ? BOARD : e.key === 'version' ? VERSION : e.key === 'view' ? view : false,
@@ -85,8 +71,10 @@ test('the board tab shows each figure as a tile', async ($, on) => {
   const tile = (label: string) => from(all, label, 3)
 
   expect((await ui.find({ type: 'Link' }))?.props).toMatchObject({ label: 'Wolfpack 0.20.0', href: 'https://github.com/mstfcck/mstfcck-plugins' })
-  expect(tile('waits for you')).toEqual(['waits for you', '2', 'to decide'])
-  expect(tile('blockers')).toEqual(['blockers', '1', 'open flags'])
+  expect(tile('waits for you')).toEqual(['waits for you', '2', '1 decide  ·  1 approve'])
+  expect(tile('blockers')).toEqual(['blockers', '1', 'to clear'])
+  expect(tile('flags')).toEqual(['flags', '0', 'open'])
+  expect(all.some(x => /^as of \d\d:\d\d$/.test(x ?? ''))).toBe(true)
   expect(tile('lead')).toEqual(['lead', '$2.58', 'fable-5-2  ·  41% context'])
   expect(tile('agents')).toEqual(['agents', '1 working', '1 done  ·  $0.52'])
   await ui.unmount()
@@ -106,7 +94,7 @@ test('on the desktop the tiles and the tables are one drawing each, with the fig
   }
 
   const tiles = await drawing()
-  expect(tiles.alt).toBe('waits for you 2, blockers 1, tools not ready 0, lead $2.58, agents 1 working')
+  expect(tiles.alt).toBe('waits for you 2, blockers 1, flags 0, tools 0, lead $2.58, agents 1 working')
   expect(tiles.source).toContain('<text class="v warning"')
   expect(tiles.source).toContain('>$2.58</text>')
 
@@ -162,7 +150,7 @@ test('the features tab is a page of the list, the feature in work first, with a 
   expect(three.opens).toEqual(['7', '8'])
 })
 
-// A started session in /repo: the board comes from STATUS, the lead from the session, and no agent has run.
+// A started session in /repo: the board comes from the checker, the lead from the session, and no agent has run.
 const start = async ($: Parameters<TestBody>[0], on: Parameters<TestBody>[1]) => {
   on('command.register', () => ({ value: { command: 'wolfpack-band' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -173,8 +161,11 @@ const start = async ($: Parameters<TestBody>[0], on: Parameters<TestBody>[1]) =>
   }))
   on('session.model', () => ({ value: 'claude-fable-5-2' }))
   on('session.repo', () => ({ value: { root: '/repo', remote: null, internal: false, name: null } }))
-  on('fs.exists', (_, e) => ({ value: e.path === '/repo/docs/status.md' }))
-  on('fs.read', (_, e) => ({ value: e.path.endsWith('plugin.json') ? '{"version":"9.9.9"}' : STATUS }))
+  on('fs.exists', (_, e) => ({ value: e.path === '/repo/docs/_tools/check_docs.py' }))
+  on('fs.read', () => ({ value: '{"version":"9.9.9"}' }))
+  on('process.run', (_, e) => ({
+    value: { exitCode: e.argv.join(' ').endsWith('/skills/docs-system/scripts/check_docs.py --board /repo') ? 0 : 1, stdout: PRINTED, stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
+  }))
 
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
 }
@@ -218,7 +209,7 @@ test('Compact makes the band one line, and Details opens it again', async ($, on
   await ui.press({ key: 'compact' })
   expect(await texts(ui)).toEqual(['●', 'waits for you 1', 'blockers 0', 'lead $1.50', 'context 12%', 'agents 0 working'])
   await ui.press({ key: 'details' })
-  expect(await texts(ui)).toContain('tools not ready')
+  expect(await texts(ui)).toContain('tools')
   await ui.unmount()
 })
 
@@ -237,11 +228,42 @@ test('a session start reads the board, the lead model and the cost', async ($, o
   expect((await ui.find({ type: 'Link' }))?.props.label).toBe('Wolfpack 9.9.9')
   expect(from(all, 'waits for you', 2)[1]).toBe('1')
   expect(from(all, 'blockers', 2)[1]).toBe('0')
-  expect(from(all, 'tools not ready', 2)[1]).toBe('1')
+  expect(from(all, 'flags', 2)[1]).toBe('1')
+  expect(from(all, 'tools', 2)[1]).toBe('1')
+  expect(all).toContain('docs check: 2 errors')
   expect(from(all, 'lead', 3)).toEqual(['lead', '$1.50', 'fable-5-2  ·  12% context'])
   await ui.press({ key: 'features' })
   await ui.press({ key: 'open-1' })
   expect(opened).toEqual(['wolfpack-document: note-search'])
+  await ui.unmount()
+})
+
+test('a figure of the board opens the list of the documents it counts, and each one opens', async ($, on) => {
+  const opened: string[] = []
+  on('ui.open', (_, e) => {
+    opened.push(`${e.id}: ${e.title}`)
+
+    return { value: { isPlaced: true } }
+  })
+  await start($, on)
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+
+  expect((await ui.findAll({ type: 'Button' })).filter(x => x.key?.startsWith('list-')).map(x => x.props.label)).toEqual([
+    'Waits for you 1',
+    'Blockers 0',
+    'Flags 1',
+    'Tools not ready 1',
+  ])
+  await ui.press({ key: 'list-flags' })
+  const all = await texts(ui)
+  expect(from(all, 'Flags', 2)).toEqual(['Flags', 'Note search'])
+  expect(from(all, 'What', 2)).toEqual(['What', 'for developer: the index is not saved'])
+  expect(all).not.toContain('waits for you')
+  await ui.press({ key: 'open-1' })
+  expect(opened).toEqual(['wolfpack-document: Note search'])
+  await ui.press({ key: 'back' })
+  expect(await texts(ui)).toContain('waits for you')
   await ui.unmount()
 })
 

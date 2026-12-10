@@ -2,11 +2,12 @@
 // this session. The board (what waits for the Brain, blockers, tools, feedback,
 // the features in work), the lead thread (model, cost, context) and each agent
 // (role, model, task, tokens, cost, time). It reads the engine's own figures and
-// docs/status.md, so it sends nothing to a model and costs no tokens.
+// asks the docs checker for the board (`check_docs.py --board`), which reads the
+// documents at that moment. So it sends nothing to a model and costs no tokens.
 import { atom, read, update } from 'claude-code'
 import type { AgentInfo, EngineInterface, Register } from 'claude-code'
 
-import type { BandAgent, BandBoard, BandView } from '../types'
+import type { BandAgent, BandBoard, BandItem, BandView } from '../types'
 import { tableSvg, tilesSvg } from './band-svg'
 import type { Column, Tile, Tone } from './band-svg'
 
@@ -15,7 +16,7 @@ const isHidden = atom({ plugin: 'wolfpack', key: 'isHidden' } as const, false)
 const lead = atom({ plugin: 'wolfpack', key: 'lead' } as const, { model: '', usd: 0, context: 0 })
 const board = atom({ plugin: 'wolfpack', key: 'board' } as const, null)
 const version = atom({ plugin: 'wolfpack', key: 'version' } as const, '')
-const view = atom({ plugin: 'wolfpack', key: 'view' } as const, { tab: 'board', isCompact: false, page: 0 })
+const view = atom({ plugin: 'wolfpack', key: 'view' } as const, { tab: 'board', isCompact: false, page: 0, list: '' })
 // The document the Brain opened from a list, shown in a pane.
 const doc = atom({ plugin: 'wolfpack', key: 'doc' } as const, null)
 
@@ -25,6 +26,9 @@ const RUNNING = ['pending', 'running', 'waiting']
 const SEP = '  ·  '
 const TABS = ['board', 'agents', 'features', 'feedback'] as const
 const LABELS = { board: 'Board', agents: 'Agents', features: 'Features', feedback: 'Feedback' } as const
+// The lists behind the board's figures. A figure opens the documents it counts.
+const LISTS = ['waiting', 'blockers', 'flags', 'tools'] as const
+const LIST_LABELS = { waiting: 'Waits for you', blockers: 'Blockers', flags: 'Flags', tools: 'Tools not ready' } as const
 // The plugin's own repository. Feedback about wolfpack itself goes to its issues.
 const REPO = 'https://github.com/mstfcck/mstfcck-plugins'
 const ISSUES = `${REPO}/issues/new`
@@ -80,41 +84,31 @@ const merge = (old: BandAgent[], live: AgentInfo[], now: number): BandAgent[] =>
     .slice(-50)
 }
 
-// The text under one "## " heading of the generated board.
-const section = (text: string, heading: string) =>
-  (text.split(`\n## ${heading}\n`)[1] ?? '').split('\n## ')[0] ?? ''
-// The rows of a Markdown table, without its two heading lines.
-const rows = (part: string) =>
-  part
-    .split('\n')
-    .filter(line => line.startsWith('|'))
-    .slice(2)
-    .map(line => line.split('|').slice(1, -1).map(cell => cell.trim()))
+// The board as the checker prints it. The checker is the plugin's own file, so a project with an old copy gets the same figures.
+async function readBoard($: EngineInterface, root: string, now: number): Promise<BandBoard | undefined> {
+  const run = await $.process
+    .run(['python3', `${$.plugin.root}/skills/docs-system/scripts/check_docs.py`, '--board', root], { cwd: root, timeoutMs: 20000 })
+    .catch(() => undefined)
 
-const parseBoard = (text: string, version: string): BandBoard => ({
-  version,
-  waiting: rows(section(text, 'Waiting for the Brain')).length,
-  blockers: rows(section(text, 'Blockers and flags')).length,
-  tools: section(text, 'Debt').split('\n').filter(line => line.startsWith('- tooling,')).length,
-  feedback: rows(section(text, 'wolfpack feedback')).length,
-  entries: rows(section(text, 'wolfpack feedback')).map(cells => ({
-    // The cell is a link: ["Title"](path). The title is what went wrong, in one line.
-    title: (/^\["?(.*?)"?\]\(/.exec(cells[0] ?? '')?.[1] ?? cells[0] ?? '').slice(0, 70),
-    path: /\]\(([^)]+)\)$/.exec(cells[0] ?? '')?.[1] ?? '',
-    kind: cells[1] ?? '',
-    severity: cells[2] ?? '',
-    created: cells[3] ?? '',
-  })),
-  features: rows(section(text, 'Features')).map(cells => ({
-    // The cell is a link: ["Title"](path/name.md). The file name is the feature's name.
-    name: (/\/([^/]+)\.md\)$/.exec(cells[0] ?? '')?.[1] ?? cells[0] ?? '').slice(0, 40),
-    path: /\]\(([^)]+)\)$/.exec(cells[0] ?? '')?.[1] ?? '',
-    status: cells[1] ?? '',
-    size: cells[2] ?? '-',
-  })),
-})
+  if (!run || run.exitCode !== 0) {
+    return undefined
+  }
+  const data = JSON.parse(run.stdout)
+
+  return {
+    at: now,
+    errors: data.errors,
+    waiting: data.waiting,
+    blockers: data.blockers,
+    flags: data.flags,
+    tools: data.tools,
+    entries: data.feedback,
+    features: data.features,
+  }
+}
 
 let timer: { cancel: () => void } | undefined
+let ticks = 0
 
 // Reads everything again. It never throws: the band must not stop the work.
 async function refresh($: EngineInterface, withBoard: boolean): Promise<void> {
@@ -135,25 +129,25 @@ async function refresh($: EngineInterface, withBoard: boolean): Promise<void> {
 
     if (withBoard) {
       const root = (await $.session.repo().catch(() => null))?.root ?? (await $.session.cwd())
-      const file = `${root}/docs/status.md`
-      let found: BandBoard = null
 
       const manifest = await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`).catch(() => '{}')
       const release = String(JSON.parse(manifest).version ?? '')
       await update($, version, () => release)
 
-      if (await $.fs.exists(file)) {
-        found = parseBoard(await $.fs.read(file), release)
+      if (!(await $.fs.exists(`${root}/docs/_tools/check_docs.py`))) {
+        await update($, board, () => null)
+      } else {
+        // No answer from the checker: the old figures stay, and their time shows how old they are.
+        const found = await readBoard($, root, now)
+        await update($, board, old => found ?? old)
       }
-
-      await update($, board, () => found)
     }
 
     const isBusy = live.some(a => RUNNING.includes(a.status))
 
     if (isBusy && !timer) {
-      // While an agent works, read the figures again every five seconds.
-      timer = $.clock.every(5000, () => void refresh($, false))
+      // While an agent works, read the figures again every five seconds, and the board every thirty: agents change documents.
+      timer = $.clock.every(5000, () => void refresh($, ++ticks % 6 === 0))
     } else if (!isBusy && timer) {
       timer.cancel()
       timer = undefined
@@ -214,7 +208,7 @@ export const register: Register = on => {
     const now = await $.clock.now()
     const self = await read($, lead)
     const release = await read($, version)
-    const look: BandView = (await read($, view)) || { tab: 'board', isCompact: false, page: 0 }
+    const look: BandView = (await read($, view)) || { tab: 'board', isCompact: false, page: 0, list: '' }
     const running = list.filter(a => !a.endedAt)
     const usd = list.reduce((n, a) => n + a.usd, 0)
     const features = [...(state?.features ?? [])].sort((a, b) => stage(a.status) - stage(b.status))
@@ -246,8 +240,8 @@ export const register: Register = on => {
       const cells: { key: string; text: string; tone?: Tone }[] = [
         ...(state
           ? [
-              { key: 'waits', text: `waits for you ${state.waiting}`, tone: warn(state.waiting, 'warning') },
-              { key: 'blockers', text: `blockers ${state.blockers}`, tone: warn(state.blockers, 'error') },
+              { key: 'waits', text: `waits for you ${state.waiting.length}`, tone: warn(state.waiting.length, 'warning') },
+              { key: 'blockers', text: `blockers ${state.blockers.length}`, tone: warn(state.blockers.length, 'error') },
             ]
           : []),
         { key: 'lead', text: `lead ${money(self.usd)}` },
@@ -269,12 +263,21 @@ export const register: Register = on => {
       )
     }
 
+    const decide = (state?.waiting ?? []).filter(x => x.what.startsWith('decide')).length
     const tiles: Tile[] = [
       ...(state
         ? [
-            { key: 'waits', label: 'waits for you', value: String(state.waiting), sub: 'to decide', tone: warn(state.waiting, 'warning') },
-            { key: 'blockers', label: 'blockers', value: String(state.blockers), sub: 'open flags', tone: warn(state.blockers, 'error') },
-            { key: 'tools', label: 'tools not ready', value: String(state.tools), sub: 'to set up', tone: warn(state.tools, 'warning') },
+            {
+              key: 'waits',
+              label: 'waits for you',
+              value: String(state.waiting.length),
+              // The first word of an entry says what the Brain does: decide, approve or merge.
+              sub: `${decide} decide${SEP}${state.waiting.length - decide} approve`,
+              tone: warn(state.waiting.length, 'warning'),
+            },
+            { key: 'blockers', label: 'blockers', value: String(state.blockers.length), sub: 'to clear', tone: warn(state.blockers.length, 'error') },
+            { key: 'flags', label: 'flags', value: String(state.flags.length), sub: 'open', tone: warn(state.flags.length, 'warning') },
+            { key: 'tools', label: 'tools', value: String(state.tools.length), sub: 'not ready', tone: warn(state.tools.length, 'warning') },
           ]
         : []),
       {
@@ -323,14 +326,22 @@ export const register: Register = on => {
     const featurePage = pageOf(features)
     const featureTable: Column[] = [
       { key: 'n', label: '#', cells: numbers(featurePage.first, featurePage.rows.length) },
-      { key: 'feature', label: 'Feature', cells: featurePage.rows.map(f => f.name), isWide: true },
+      { key: 'feature', label: 'Feature', cells: featurePage.rows.map(f => f.name.slice(0, 40)), isWide: true },
       { key: 'status', label: 'Status', cells: featurePage.rows.map(f => f.status) },
       { key: 'size', label: 'Size', cells: featurePage.rows.map(f => f.size) },
+    ]
+    // The list behind one figure of the board: the documents it counts, and why each one is there.
+    const listed: BandItem[] = look.list && state ? state[look.list] : []
+    const listPage = pageOf(listed)
+    const listTable: Column[] = [
+      { key: 'n', label: '#', cells: numbers(listPage.first, listPage.rows.length) },
+      { key: 'document', label: look.list ? LIST_LABELS[look.list] : '', cells: listPage.rows.map(x => x.title.slice(0, 44)) },
+      { key: 'what', label: 'What', cells: listPage.rows.map(x => x.what), isWide: true },
     ]
     const entryPage = pageOf(state?.entries ?? [])
     const feedbackTable: Column[] = [
       { key: 'n', label: '#', cells: numbers(entryPage.first, entryPage.rows.length) },
-      { key: 'entry', label: 'Entry', cells: entryPage.rows.map(x => x.title), isWide: true },
+      { key: 'entry', label: 'Entry', cells: entryPage.rows.map(x => x.title.slice(0, 70)), isWide: true },
       { key: 'kind', label: 'Kind', cells: entryPage.rows.map(x => x.kind) },
       { key: 'severity', label: 'Severity', cells: entryPage.rows.map(x => x.severity || '-') },
       { key: 'created', label: 'Created', cells: entryPage.rows.map(x => x.created) },
@@ -374,6 +385,7 @@ export const register: Register = on => {
         $.ui.toast(`wolfpack: this surface shows no pane. The document is docs/${path}`)
       }
     }
+    const show = (list: BandView['list']) => update($, view, old => ({ ...old, list, page: 0 }))
     const turn = (by: number) => update($, view, old => ({ ...old, page: Math.max(0, (old.page || 0) + by) }))
     // The row under a table. A drawing takes no press, so a row's document opens from the button with the row's number.
     // Then come the tab's own actions, and at the right where the page is in the list and the two buttons that turn it.
@@ -410,6 +422,24 @@ export const register: Register = on => {
       $.ui.toast(done.isCopied ? 'Feedback report copied. Read it, then paste it into the issue.' : `Copy failed: ${done.reason}`)
     }
     const issue = <Link href={`${ISSUES}?title=${encodeURIComponent(`wolfpack ${release} feedback`)}`} label="Open a GitHub issue" />
+
+    const tilesBox = Svg ? (
+      <Svg source={tilesSvg(tiles)} alt={tiles.map(t => `${t.label} ${t.value}`).join(', ')} />
+    ) : (
+      <Box flexDirection="row" gap={2}>
+        {tiles.map(t => (
+          <Box key={t.key} flexDirection="column" width={Math.max(10, Math.floor(e.props.bodyColumns / tiles.length) - 2)}>
+            <Text dimColor>{t.label}</Text>
+            <Text bold color={t.tone}>
+              {t.value}
+            </Text>
+            <Text dimColor wrap="truncate-end">
+              {t.sub}
+            </Text>
+          </Box>
+        ))}
+      </Box>
+    )
 
     const body =
       look.tab === 'agents' ? (
@@ -449,21 +479,36 @@ export const register: Register = on => {
             )}
           </Box>
         )
-      ) : Svg ? (
-        <Svg source={tilesSvg(tiles)} alt={tiles.map(t => `${t.label} ${t.value}`).join(', ')} />
+      ) : look.list && state ? (
+        <Box flexDirection="column" gap={Svg ? 1 : 0}>
+          {listPage.total === 0 ? <Text dimColor>{`${LIST_LABELS[look.list]}: nothing now.`}</Text> : table(listTable)}
+          {foot(
+            listPage,
+            listPage.rows.map(x => ({ title: x.title, path: x.path })),
+            [<Button key="back" plain label="‹ Board" onPress={() => show('')} />],
+          )}
+        </Box>
       ) : (
-        <Box flexDirection="row" gap={2}>
-          {tiles.map(t => (
-            <Box key={t.key} flexDirection="column" width={Math.max(10, Math.floor(e.props.bodyColumns / tiles.length) - 2)}>
-              <Text dimColor>{t.label}</Text>
-              <Text bold color={t.tone}>
-                {t.value}
-              </Text>
-              <Text dimColor wrap="truncate-end">
-                {t.sub}
-              </Text>
+        <Box flexDirection="column" gap={Svg ? 1 : 0}>
+          {tilesBox}
+          {state && (
+            <Box flexDirection="row" alignItems="center" gap={1}>
+              <Text dimColor>Show</Text>
+              {LISTS.map(list => (
+                // A list with nothing in it stays quiet.
+                <Button
+                  key={`list-${list}`}
+                  label={`${LIST_LABELS[list]} ${state[list].length}`}
+                  {...(state[list].length === 0 ? { plain: true as const, dimColor: true } : {})}
+                  onPress={() => show(list)}
+                />
+              ))}
+              <Box flexGrow={1} />
+              {state.errors > 0 && <Text color="error">{`docs check: ${state.errors} error${state.errors > 1 ? 's' : ''}`}</Text>}
+              <Text dimColor>{`as of ${new Date(state.at).toTimeString().slice(0, 5)}`}</Text>
+              <Button key="refresh" plain label="Refresh" onPress={() => refresh($, true)} />
             </Box>
-          ))}
+          )}
         </Box>
       )
 
@@ -475,9 +520,9 @@ export const register: Register = on => {
             // The open tab takes the surface's main-action look; the others stay quiet.
             <Button
               key={tab}
-              label={LABELS[tab] + (tab === 'feedback' && state?.feedback ? ` ${state.feedback}` : '')}
+              label={LABELS[tab] + (tab === 'feedback' && state?.entries.length ? ` ${state.entries.length}` : '')}
               {...(look.tab === tab ? { variant: 'primary' as const } : { plain: true as const, dimColor: true })}
-              onPress={() => update($, view, old => ({ ...old, tab, page: 0 }))}
+              onPress={() => update($, view, old => ({ ...old, tab, page: 0, list: '' as const }))}
             />
           ))}
           {state === null && <Text dimColor>no docs system in this folder</Text>}

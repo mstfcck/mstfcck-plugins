@@ -48,7 +48,7 @@ Verdict: <Go | Go with changes | Needs research | No-go>
 |---|---|---|---|
 
 ## Flags
-| Date | From | For | Problem | Status |
+| Date | From | For | Problem | Status (open, done) |
 |---|---|---|---|---|
 
 ## Log

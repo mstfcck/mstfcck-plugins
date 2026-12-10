@@ -5,6 +5,7 @@
   check_docs.py --fix [ROOT]        regenerate the index files and docs/status.md, then check
   check_docs.py --init [ROOT]       install templates and this tool into ROOT/docs, then --fix
   check_docs.py --init --ci [ROOT]  also add a GitHub Actions workflow that runs the check
+  check_docs.py --board [ROOT]      print the board as JSON, read from the documents now; writes nothing
   check_docs.py --selftest
 
 The templates are the single source of truth for form. Each template's frontmatter
@@ -37,7 +38,10 @@ HUMAN_ESTIMATE = re.compile(r"\b(?:sprints?|story points?|(?:person|man|dev(?:el
 SIZED_TYPES = {"feature", "roadmap", "tech-design", "issue", "decision"}
 ORDER = ["idea", "evaluating", "approved", "designing", "building", "verifying", "shipped"]
 EMPTY = {"", "none", "pending"}  # a section that says nothing
-WAITING = {"proposed", "draft", "in-review"}  # statuses that wait for the Brain's answer
+DRAFTING = {"market-overview", "design-brief"}  # a draft of these is still the team's work: the Brain does not approve it
+# The day the flags got a fixed status and the 'shipped' gate. A feature not updated since then keeps its old words.
+FLAGS_SINCE = "2026-12-10"
+FLAG_CLOSED = {"done", "closed", "resolved"}  # "closed" and "resolved" are words from before the fixed list
 SHORTCUT = re.compile(r"(?:#|//|--|/\*|<!--)\s*shortcut:\s*(.+?)\s*(?:\*/|-->)?$", re.M)
 PLACEHOLDER = re.compile(r"<[^<>\n]+>")
 CI_WORKFLOW = """name: docs-check
@@ -79,6 +83,21 @@ def section(body, heading):
     """The text under one "## " heading."""
     m = re.search(rf"^## {re.escape(heading)}\n(.*?)(?=^## |\Z)", no_code(body), re.M | re.S)
     return m.group(1).strip() if m else ""
+
+
+def verdict(body):
+    m = re.search(r"^Verdict:\s*(.*)$", body, re.M)
+    return m.group(1).strip().rstrip(".").lower() if m else ""
+
+
+def flag_rows(body):
+    """The rows of a feature's "Flags" table: [date, from, for, problem, status]."""
+    rows = (r.strip().strip("|").split("|") for r in section(body, "Flags").splitlines())
+    return [[c.strip() for c in r] for r in rows if len(r) == 5 and r[0].strip()[:1].isdigit()]
+
+
+def open_flags(body):
+    return [c for c in flag_rows(body) if c[4].lower() not in FLAG_CLOSED]
 
 
 def choices(value):
@@ -187,6 +206,10 @@ def scan(root, templates, today):
             if named:
                 errors.append(f"{rel}: names {', '.join(named[:3])}: a file of this project. Feedback leaves the project. "
                               "Describe it in general words (\"a feature document\", \"a screen of the app\").")
+        if meta.get("type") == "feature" and str(meta.get("updated", "")) >= FLAGS_SINCE:
+            for c in flag_rows(body):
+                if c[4] not in ("open", "done"):
+                    errors.append(f"{rel}: the flag of {c[0]} for {c[2]} has status '{c[4]}'. Use open or done.")
         n = long_sentences(body)
         if n:
             warnings.append(f"{rel}: {n} sentence(s) over {MAX_WORDS} words")
@@ -210,10 +233,6 @@ def gates(found):
     def latest(doc_type, name):
         hits = sorted((r, m.get("status"), b) for r, m, b in by.get(doc_type, []) if Path(r).stem == name)
         return hits[-1] if hits else (None, None, "")
-
-    def verdict(body):
-        m = re.search(r"^Verdict:\s*(.*)$", body, re.M)
-        return m.group(1).strip().rstrip(".").lower() if m else ""
 
     names = [Path(r).stem for r, _, _ in by.get("feature", [])]
     for n in sorted({n for n in names if names.count(n) > 1}):
@@ -258,6 +277,8 @@ def gates(found):
             unchecked = ids(section(body, "Acceptance criteria")) - ids(section(latest("qa-report", name)[2], "Results"))
             if unchecked:
                 need.append(f"a row in the 'Results' section of qa-report '{name}' for {', '.join(sorted(unchecked, key=lambda i: int(i[3:])))}")
+            if updated >= FLAGS_SINCE and open_flags(body):
+                need.append("every row of its 'Flags' table `done` (the work is done, or the flag moved to an issue document)")
             if ui and sum(l.startswith("|") for l in section(latest("design-review", name)[2], "Accessibility (WCAG 2.2)").splitlines()) < 3:
                 need.append(f"criterion rows in the 'Accessibility (WCAG 2.2)' section of design-review '{name}' (or 'ui: no')")
             if sec and latest("security-review", name)[1] != "approved":
@@ -310,62 +331,91 @@ def shortcuts(root):
     return out
 
 
-def render_status(root, found, missing, legacy):
-    """The board: what waits for the Brain, where each feature is, what blocks, what is owed."""
-    def link(rel, meta):
-        return f"[{(meta.get('title') or rel).replace('|', '/')}]({Path(rel).relative_to('docs').as_posix()})"
-
-    def table(head, rows):
-        if not rows:
-            return ["None.", ""]
-        return ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)] + ["| " + " | ".join(r) + " |" for r in rows] + [""]
+def board(found, missing):
+    """What the documents say now, as data. docs/status.md and the band both show this, so they cannot disagree."""
+    def item(rel, meta, what, **more):
+        return {"title": str(meta.get("title") or rel).strip('"'), "path": Path(rel).relative_to("docs").as_posix(), "what": what, **more}
 
     def field(body, key):
         m = re.search(rf"{key}:\s*([a-z-]+)", body)
         return m.group(1) if m else ""
 
     features = {Path(r).stem: m.get("status") for r, m, _ in found if m["type"] == "feature"}
+    # Waits for the Brain: only what the Brain alone can do. The first word says which act.
+    waiting = []
+    for r, m, b in found:
+        t, st = m["type"], m.get("status")
+        if st == "proposed":
+            why = f"decide: {t}"
+        elif st == "in-review" or (st == "draft" and t not in DRAFTING):
+            why = f"approve: {t}, {st}"
+        elif t == "feature" and st == "evaluating" and verdict(b) == "go":
+            why = "approve: feature, verdict Go"
+        elif t == "feature" and st == "verifying" and m.get("merge") == "brain" and r in missing and not missing[r][1]:
+            why = "merge: every check passed"
+        else:
+            continue
+        waiting.append(item(r, m, why, type=t, status=st or "", created=m.get("created", "")))
+    # Blockers: what stops a feature. An open issue that is blocking or high, and a latest review or QA run that did not pass.
     issues = [(r, m, b) for r, m, b in found if m["type"] == "issue" and m.get("status") in ("open", "in-progress")]
-    blockers = [[link(r, m), f"issue, {field(b, 'Severity')}"] for r, m, b in issues if field(b, "Severity") in ("blocking", "high")]
+    blockers = [item(r, m, f"issue, {field(b, 'Severity')}") for r, m, b in issues if field(b, "Severity") in ("blocking", "high")]
     latest = {}
     for r, m, _ in sorted(found):
         if m["type"] in ("code-review", "design-review", "security-review", "privacy-review", "qa-report"):
             latest[(m["type"], Path(r).stem)] = (r, m)
-    blockers += [[link(r, m), f"{t}: {m.get('status')}"] for (t, name), (r, m) in sorted(latest.items())
+    blockers += [item(r, m, f"{t}: {m.get('status')}") for (t, name), (r, m) in sorted(latest.items())
                  if m.get("status") not in ("approved", "passed") and features.get(name) != "shipped"]
-    for r, m, b in found:
-        if m["type"] == "feature" and "## Flags" in b:
-            for row in b.split("## Flags", 1)[1].split("\n## ", 1)[0].splitlines():
-                cells = [c.strip() for c in row.strip().strip("|").split("|")]
-                if len(cells) == 5 and cells[0][:1].isdigit() and cells[4].lower() not in ("done", "closed", "resolved"):
-                    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", cells[3])  # its links are relative to the feature
-                    blockers.append([link(r, m), f"flag for {cells[2]}: {text[:140]}"])
-    debt = [f"- {link(r, m)}" for r, m, b in issues if field(b, "Kind") == "debt"] + [f"- {s}" for s in shortcuts(root)]
+    # Flags: one role tells another of a problem. Its links are relative to the feature, so only their text is kept.
+    flags = [item(r, m, f"for {c[2]}: " + re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", c[3])[:140], role=c[2])
+             for r, m, b in found if m["type"] == "feature" for c in open_flags(b)]
+    tools = []
     for r, m, b in found:
         if m["type"] == "tooling":
             for row in section(b, "Tools").splitlines():
-                cells = [c.strip() for c in row.strip().strip("|").split("|")]
-                if len(cells) >= 5 and cells[0][:1].isdigit() and cells[4].lower() in ("gap", "to set up"):
-                    debt.append(f"- tooling, {cells[4].lower()}: {cells[1]} on {cells[2]} ({link(r, m)})")
+                c = [x.strip() for x in row.strip().strip("|").split("|")]
+                if len(c) >= 5 and c[0][:1].isdigit() and c[4].lower() in ("gap", "to set up"):
+                    tools.append(item(r, m, f"{c[4].lower()}: {c[1]} on {c[2]}"))
+    return {
+        "waiting": waiting, "blockers": blockers, "flags": flags, "tools": tools,
+        "features": [{**item(r, m, ""), "name": Path(r).stem, "status": m.get("status", ""),
+                      "size": (re.search(r"^- Size:\s*(XS|S|M|L|XL)\b", b, re.M) or [None, "-"])[1],
+                      "security": m.get("security", ""), "privacy": m.get("privacy", ""), "performance": m.get("performance", ""),
+                      "merge": m.get("merge", ""), "next": missing[r][0] if r in missing else "", "missing": missing[r][1] if r in missing else []}
+                     for r, m, b in found if m["type"] == "feature" and m.get("status") not in ("shipped", "rejected")],
+        "feedback": [item(r, m, "", kind=m.get("kind", ""), severity=field(b, "Severity"), created=m.get("created", ""))
+                     for r, m, b in found if m["type"] == "feedback" and m.get("status") == "open"],
+        "debt": [item(r, m, "") for r, m, b in issues if field(b, "Kind") == "debt"],
+        "overrides": sum(row.lstrip("| ")[:1].isdigit() for _, m, b in found if m["type"] == "memory"
+                         for row in section(b, "Overrides of the wolfpack standard").splitlines()),
+        "shipped": list(features.values()).count("shipped"), "issues": len(issues),
+    }
+
+
+def render_status(root, found, missing, legacy):
+    """The board as a document: what waits for the Brain, where each feature is, what blocks, what is owed."""
+    def link(x):
+        return f"[{x['title'].replace('|', '/')}]({x['path']})"
+
+    def table(head, rows):
+        if not rows:
+            return ["None.", ""]
+        return ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)] + ["| " + " | ".join(r) + " |" for r in rows] + [""]
+
+    b = board(found, missing)
     out = ["---", "type: status", "---", "# Status", "", GENERATED, "", "## Waiting for the Brain"]
-    out += table(["Document", "Type", "Status", "Created"],
-                 [[link(r, m), m["type"], m.get("status", ""), m.get("created", "")] for r, m, _ in found if m.get("status") in WAITING])
+    out += table(["Document", "What the Brain does", "Created"], [[link(x), x["what"], x["created"]] for x in b["waiting"]])
     out += ["## Features"] + table(["Feature", "Status", "Size", "Security", "Privacy", "Performance", "Merge", "Still missing for the next stage"], [
-        [link(r, m), m.get("status", ""), (re.search(r"^- Size:\s*(XS|S|M|L|XL)\b", b, re.M) or [None, "-"])[1],
-         m.get("security", ""), m.get("privacy", ""), m.get("performance", ""), m.get("merge", ""),
-         "; ".join(missing[r][1]) and f"{missing[r][0]}: " + "; ".join(missing[r][1]) or "-" if r in missing else "-"]
-        for r, m, b in found if m["type"] == "feature" and m.get("status") not in ("shipped", "rejected")])
-    out += ["## Blockers and flags"] + table(["Where", "What"], blockers)
+        [link(x), x["status"], x["size"], x["security"], x["privacy"], x["performance"], x["merge"],
+         f"{x['next']}: " + "; ".join(x["missing"]) if x["missing"] else "-"] for x in b["features"]])
+    out += ["## Blockers"] + table(["Where", "What"], [[link(x), x["what"]] for x in b["blockers"]])
+    out += ["## Flags"] + table(["Feature", "Flag"], [[link(x), x["what"]] for x in b["flags"]])
+    debt = [f"- {link(x)}" for x in b["debt"]] + [f"- {s}" for s in shortcuts(root)] + [f"- tooling, {x['what']} ({link(x)})" for x in b["tools"]]
     out += ["## Debt"] + (debt or ["None."]) + [""]
-    fb = [(r, m, b) for r, m, b in found if m["type"] == "feedback" and m.get("status") == "open"]
-    out += ["## wolfpack feedback"] + (table(["Entry", "Kind", "Severity", "Created"], [
-        [link(r, m), m.get("kind", ""), field(b, "Severity"), m.get("created", "")] for r, m, b in fb]) if fb else ["None.", ""])
-    if fb:
+    out += ["## wolfpack feedback"] + table(["Entry", "Kind", "Severity", "Created"], [[link(x), x["kind"], x["severity"], x["created"]] for x in b["feedback"]])
+    if b["feedback"]:
         out[-1:] = ["Send these to the maintainer of wolfpack: `python3 docs/_tools/check_docs.py --feedback`.", ""]
-    overrides = sum(row.lstrip("| ")[:1].isdigit() for _, m, b in found if m["type"] == "memory"
-                    for row in section(b, "Overrides of the wolfpack standard").splitlines())
-    out += ["## Health", f"- Overrides of the wolfpack standard (docs/memory.md): {overrides}", f"- Features shipped: {list(features.values()).count('shipped')}", f"- Open issues: {len(issues)}",
-            f"- Legacy documents not yet migrated: {legacy}"]
+    out += ["## Health", f"- Overrides of the wolfpack standard (docs/memory.md): {b['overrides']}", f"- Features shipped: {b['shipped']}",
+            f"- Open issues: {b['issues']}", f"- Legacy documents not yet migrated: {legacy}"]
     return "\n".join(out) + "\n"
 
 
@@ -604,6 +654,44 @@ def selftest():
         check("criterion rows in the 'Accessibility (WCAG 2.2)' section of design-review 'sample-feature'")
         feature.write_text(feature.read_text().replace("ui: yes", "ui: no"))
         check()
+        # flags: a fixed status, and no open flag on a shipped feature. A feature not updated since the rule keeps its old words.
+        def now():
+            found = scan(root, load_templates(root / "docs/_templates"), today)[3]
+            return board(found, gates(found)[1])
+        plain, head = feature.read_text(), "| Date | From | For | Problem | Status (open, done) |\n|---|---|---|---|---|\n"
+        flagged = plain.replace(head, head + "| 2026-12-03 | qa-engineer | developer | The [export](sample-feature.md) loses a row | waiting |\n")
+        feature.write_text(flagged)
+        check()
+        assert [(x["what"], x["role"]) for x in now()["flags"]] == [("for developer: The export loses a row", "developer")], now()["flags"]
+        assert "## Flags\n| Feature | Flag |" in (root / STATUS).read_text(encoding="utf-8")
+        feature.write_text(flagged.replace("updated: 2026-12-03", f"updated: {FLAGS_SINCE}"))
+        check("the flag of 2026-12-03 for developer has status 'waiting'. Use open or done.")
+        feature.write_text(feature.read_text().replace("| waiting |", "| open |"))
+        check("needs every row of its 'Flags' table `done`")
+        feature.write_text(feature.read_text().replace("| open |", "| done |"))
+        check()
+        assert not now()["flags"]
+        # the board: only what the Brain alone can do waits for the Brain
+        assert not now()["waiting"] and not now()["features"]
+        feature.write_text(plain.replace("status: shipped", "status: verifying"))
+        make("decision", "docs/decisions/20261203/pick-a-store.md", "proposed")
+        other = make("feature", "docs/backlog/features/20261203/other-feature.md", "evaluating", ui="no")
+        assert [x["what"] for x in now()["waiting"]] == ["merge: every check passed", "decide: decision"], now()["waiting"]
+        other.write_text(other.read_text().replace("Verdict: x", "Verdict: Go"))
+        make("tech-design", "docs/architecture/20261203/other-feature.md", "draft")
+        assert [x["what"] for x in now()["waiting"]] == ["approve: tech-design, draft", "merge: every check passed", "approve: feature, verdict Go",
+                                                         "decide: decision"], now()["waiting"]
+        assert [(x["name"], x["next"]) for x in now()["features"]] == [("sample-feature", "shipped"), ("other-feature", "approved")]
+        make("qa-report", "docs/verification/qa/20261204/sample-feature.md", "failed")
+        assert "qa-report: failed" in [x["what"] for x in now()["blockers"]] and len(now()["waiting"]) == 3, now()
+        make("market-overview", "docs/market/overview.md", "draft")  # the team's own draft; and the merge now lacks a current overview
+        assert [x["type"] for x in now()["waiting"]] == ["tech-design", "feature", "decision"], now()["waiting"]
+        for gone in ("docs/decisions/20261203", "docs/architecture/20261203", "docs/verification/qa/20261204"):
+            shutil.rmtree(root / gone)
+        other.unlink()
+        make("market-overview", "docs/market/overview.md", "current")
+        feature.write_text(plain)
+        check()
         make("feature", "docs/backlog/features/20261203/sample-feature.md", "idea", ui="no")
         check("used by more than one feature")
     print("selftest passed")
@@ -672,6 +760,14 @@ def main(argv):
     root = Path(paths[0] if paths else ".").resolve()
     if "--feedback" in flags:
         print(feedback_report(root), end="")
+        return
+    if "--board" in flags:
+        tdir = root / "docs" / "_templates"
+        if not tdir.is_dir():
+            sys.exit(f"{tdir} not found. Run check_docs.py --init first.")
+        errors, _, _, found, legacy = scan(root, load_templates(tdir), datetime.date.today())
+        gate_errors, missing = gates(found)
+        print(json.dumps({**board(found, missing), "legacy": legacy, "errors": len(errors) + len(gate_errors)}))
         return
     if "--stats" in flags:
         print(stats_report(root), end="")

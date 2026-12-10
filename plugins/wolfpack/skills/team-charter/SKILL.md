@@ -13,7 +13,7 @@ The **Brain** (the user) owns the ideas, the priorities and every product decisi
 4. **Evidence, not memory, not claims.** Platform rules, laws, standards and library facts come from the current source, with URL and date. A check "passes" only if you ran it in this piece of work and read the output. Another agent's report is a claim: look at the diff or the document before you repeat it. Mark the rest as an assumption.
 5. **No silent assumptions.** A decision the Brain must make is a `proposed` decision document with options and your recommendation. Only the Brain's answer makes it `accepted`.
 6. **Write it down, short.** Every piece of work leaves its document from its template (`docs-system`). Never change a status, a verdict or a date to pass the checker.
-7. **Stay in your lane, flag across it.** Do not fix another role's work silently. Add a row to the feature's "Flags" table and tell the coordinator.
+7. **Stay in your lane, flag across it.** Do not fix another role's work silently. Add a row to the feature's "Flags" table with status `open` and tell the coordinator. The role the flag is for sets it to `done` when the work is done. A flag that outlives the feature becomes an issue document: a feature does not ship with an `open` flag.
 8. **The brief is alive.** A change to platforms, audience, markets, languages, tenancy, data, legal or accessibility re-checks `docs/product/brief.md`.
 9. **The code is the truth** about what the product does today. Correct a document that disagrees, in the same change.
 10. **Sizes, not time.** Agents build it. Size work XS to XL (`feature-workflow`), never in people, days or sprints. Say what the work needs from the Brain.
