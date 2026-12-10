@@ -14,7 +14,7 @@ export type BandAgent = {
 export type BandLead = { model: string; usd: number; context: number }
 
 /** How the Brain looks at the band: the open tab, and one line or all of it. */
-export type BandView = { tab: 'board' | 'agents' | 'features'; isCompact: boolean }
+export type BandView = { tab: 'board' | 'agents' | 'features' | 'feedback'; isCompact: boolean }
 
 /** What docs/status.md says, or null where the repository has no wolfpack docs system. */
 export type BandBoard = {
@@ -23,6 +23,7 @@ export type BandBoard = {
   blockers: number
   tools: number
   feedback: number
+  entries: { title: string; kind: string; severity: string; created: string }[]
   features: { name: string; status: string; size: string }[]
 } | null
 

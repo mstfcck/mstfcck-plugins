@@ -20,7 +20,10 @@ const view = atom({ plugin: 'wolfpack', key: 'view' } as const, { tab: 'board', 
 const COMMAND = 'wolfpack-band'
 const RUNNING = ['pending', 'running', 'waiting']
 const SEP = '  ·  '
-const TABS = ['board', 'agents', 'features'] as const
+const TABS = ['board', 'agents', 'features', 'feedback'] as const
+const LABELS = { board: 'Board', agents: 'Agents', features: 'Features', feedback: 'Feedback' } as const
+// Where feedback about wolfpack itself goes: the issues of the plugin's own repository.
+const ISSUES = 'https://github.com/mstfcck/mstfcck-plugins/issues/new'
 // A feature that is further in the workflow comes first; an idea nobody works on comes last.
 const STAGES = ['verifying', 'building', 'designing', 'approved', 'evaluating', 'idea']
 const stage = (status: string) => (STAGES.indexOf(status) + STAGES.length + 1) % (STAGES.length + 1)
@@ -90,6 +93,13 @@ const parseBoard = (text: string, version: string): BandBoard => ({
   blockers: rows(section(text, 'Blockers and flags')).length,
   tools: section(text, 'Debt').split('\n').filter(line => line.startsWith('- tooling,')).length,
   feedback: rows(section(text, 'wolfpack feedback')).length,
+  entries: rows(section(text, 'wolfpack feedback')).map(cells => ({
+    // The cell is a link: ["Title"](path). The title is what went wrong, in one line.
+    title: (/^\["?(.*?)"?\]\(/.exec(cells[0] ?? '')?.[1] ?? cells[0] ?? '').slice(0, 70),
+    kind: cells[1] ?? '',
+    severity: cells[2] ?? '',
+    created: cells[3] ?? '',
+  })),
   features: rows(section(text, 'Features')).map(cells => ({
     // The cell is a link: ["Title"](path/name.md). The file name is the feature's name.
     name: (/\/([^/]+)\.md\)$/.exec(cells[0] ?? '')?.[1] ?? cells[0] ?? '').slice(0, 30),
@@ -194,7 +204,7 @@ export const register: Register = on => {
       return next(e)
     }
 
-    const { Box, Button, Text } = $.ui.resolve(e)
+    const { Box, Button, Link, Text } = $.ui.resolve(e)
     const now = await $.clock.now()
     const self = await read($, lead)
     const release = await read($, version)
@@ -259,7 +269,6 @@ export const register: Register = on => {
             { key: 'waits', label: 'waits for you', value: String(state.waiting), sub: 'to decide', tone: warn(state.waiting, 'warning') },
             { key: 'blockers', label: 'blockers', value: String(state.blockers), sub: 'open flags', tone: warn(state.blockers, 'error') },
             { key: 'tools', label: 'tools not ready', value: String(state.tools), sub: 'to set up', tone: warn(state.tools, 'warning') },
-            { key: 'feedback', label: 'feedback', value: String(state.feedback), sub: 'about wolfpack' },
           ]
         : []),
       {
@@ -294,6 +303,29 @@ export const register: Register = on => {
       { key: 'cost', label: 'cost', cells: shown.map(a => money(a.usd)) },
       { key: 'time', label: 'time', cells: shown.map(a => span((a.endedAt || now) - a.startedAt)) },
     ]
+    const entries = state?.entries ?? []
+    const entryRows = entries.slice(0, room)
+    const feedbackTable: Column[] = [
+      { key: 'entry', label: 'entry', cells: entryRows.map(x => x.title), isWide: true },
+      { key: 'kind', label: 'kind', cells: entryRows.map(x => x.kind) },
+      { key: 'severity', label: 'severity', cells: entryRows.map(x => x.severity || '-') },
+      { key: 'created', label: 'created', cells: entryRows.map(x => x.created) },
+    ]
+    // The report is the text of every open entry. The Brain reads it in the issue form before it is sent: nothing is posted from here.
+    const copyReport = async () => {
+      const root = (await $.session.repo().catch(() => null))?.root ?? (await $.session.cwd())
+      const report = await $.process
+        .run(['python3', `${root}/docs/_tools/check_docs.py`, '--feedback', root], { cwd: root, timeoutMs: 20000 })
+        .catch(() => undefined)
+
+      if (!report || report.exitCode !== 0 || !report.stdout.trim()) {
+        $.ui.toast('wolfpack: could not build the feedback report')
+
+        return
+      }
+      const done = await $.ui.copy({ text: report.stdout, surface: e.surface })
+      $.ui.toast(done.isCopied ? 'Feedback report copied. Paste it into the GitHub issue.' : `Copy failed: ${done.reason}`)
+    }
     const featureRows = features.slice(0, room)
     const featureTable: Column[] = [
       { key: 'feature', label: 'feature', cells: featureRows.map(f => f.name) },
@@ -334,6 +366,15 @@ export const register: Register = on => {
         table(agentTable, shown.length, list.length, 'No agent has run in this session.')
       ) : look.tab === 'features' ? (
         table(featureTable, featureRows.length, features.length, 'No feature is in work.')
+      ) : look.tab === 'feedback' ? (
+        <Box flexDirection="column" gap={Svg ? 1 : 0}>
+          {table(feedbackTable, entryRows.length, entries.length, 'No open feedback about wolfpack itself.')}
+          <Box flexDirection="row" alignItems="center" gap={2}>
+            {entries.length > 0 && <Button key="copy-report" label="Copy report" onPress={copyReport} />}
+            <Link href={`${ISSUES}?title=${encodeURIComponent(`wolfpack ${release} feedback`)}`} label="Open a GitHub issue" />
+            <Text dimColor>{entries.length > 0 ? 'Copy the report, then paste it into the issue.' : 'Write what went wrong in the issue.'}</Text>
+          </Box>
+        </Box>
       ) : Svg ? (
         <Svg source={tilesSvg(tiles)} alt={tiles.map(t => `${t.label} ${t.value}`).join(', ')} />
       ) : (
@@ -357,11 +398,13 @@ export const register: Register = on => {
         <Box flexDirection="row" alignItems="center" gap={2}>
           {name}
           {TABS.map(tab => (
-            <Button key={tab} plain onPress={() => update($, view, old => ({ ...old, tab }))}>
-              <Text bold={look.tab === tab} dimColor={look.tab !== tab} color={look.tab === tab ? 'suggestion' : undefined}>
-                {tab}
-              </Text>
-            </Button>
+            // The open tab takes the surface's main-action look; the others stay quiet.
+            <Button
+              key={tab}
+              label={LABELS[tab] + (tab === 'feedback' && state?.feedback ? ` ${state.feedback}` : '')}
+              {...(look.tab === tab ? { variant: 'primary' as const } : { plain: true as const, dimColor: true })}
+              onPress={() => update($, view, old => ({ ...old, tab }))}
+            />
           ))}
           {state === null && <Text dimColor>no docs system in this folder</Text>}
           <Box flexGrow={1} />

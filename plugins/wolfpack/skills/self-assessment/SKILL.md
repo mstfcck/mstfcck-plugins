@@ -37,7 +37,7 @@ Ask yourself four questions. If every answer is "no", write nothing and say noth
 ## Telling the Brain
 - Say it in your report, in one line per entry: what went wrong and what you did instead.
 - `docs/status.md` lists the open entries.
-- `python3 docs/_tools/check_docs.py --feedback` prints every open entry and the hook's blocks as one text. The Brain sends that text to the maintainer of wolfpack. After that the Brain, or a role on the Brain's word, sets the entries to `sent`; `fixed` when a new version solves it; `dropped` when it was not a problem of wolfpack.
+- `python3 docs/_tools/check_docs.py --feedback` prints every open entry and the hook's blocks as one text. The Brain sends that text to the maintainer of wolfpack: the band's Feedback tab copies it and opens the issue form of the plugin's repository. After that the Brain, or a role on the Brain's word, sets the entries to `sent`; `fixed` when a new version solves it; `dropped` when it was not a problem of wolfpack.
 
 ## Rules
 - Never change the plugin's files, the hook or the checker in `docs/_tools/` to get past a problem. Write the entry.

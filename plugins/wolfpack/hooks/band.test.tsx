@@ -27,6 +27,7 @@ const BOARD = {
   blockers: 1,
   tools: 0,
   feedback: 1,
+  entries: [{ title: 'The hook blocked a docs-only role wrongly', kind: 'check-wrong', severity: 'medium', created: '2026-12-03' }],
   features: [{ name: 'export-csv', status: 'building', size: 'M' }],
 }
 
@@ -102,7 +103,7 @@ test('on the desktop the tiles and the tables are one drawing each, with the fig
   }
 
   const tiles = await drawing()
-  expect(tiles.alt).toBe('waits for you 2, blockers 1, tools not ready 0, feedback 1, lead $2.58, agents 1 working')
+  expect(tiles.alt).toBe('waits for you 2, blockers 1, tools not ready 0, lead $2.58, agents 1 working')
   expect(tiles.source).toContain('<text class="v warning"')
   expect(tiles.source).toContain('>$2.58</text>')
 
@@ -159,6 +160,35 @@ const start = async ($: Parameters<TestBody>[0], on: Parameters<TestBody>[1]) =>
 
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
 }
+
+test('the feedback tab lists the open entries, copies the report and links to the issue form', async ($, on) => {
+  const copied: string[] = []
+  on('state.get', stateOf({ tab: 'feedback', isCompact: false }))
+  on('clock.now', () => ({ value: 70000 }))
+  on('session.repo', () => ({ value: { root: '/repo', remote: null, internal: false, name: null } }))
+  on('process.run', (_, e) => ({
+    value: { exitCode: 0, stdout: `report by ${e.argv.join(' ')}`, stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
+  }))
+  on('ui.copy', (_, e) => {
+    copied.push(e.text)
+
+    return { value: { isCopied: true } }
+  })
+  on('ui.toast', () => ({ value: undefined }))
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  const all = await texts(ui)
+
+  expect(from(all, 'entry', 2)).toEqual(['entry', 'The hook blocked a docs-only role wrongly'])
+  expect(from(all, 'kind', 2)).toEqual(['kind', 'check-wrong'])
+  expect((await ui.find({ type: 'Button', key: 'feedback' }))?.props.label).toBe('Feedback 1')
+  expect((await ui.find({ type: 'Link' }))?.props.href).toBe(
+    'https://github.com/mstfcck/mstfcck-plugins/issues/new?title=wolfpack%200.20.0%20feedback',
+  )
+  await ui.press({ key: 'copy-report' })
+  expect(copied).toEqual(['report by python3 /repo/docs/_tools/check_docs.py --feedback /repo'])
+  await ui.unmount()
+})
 
 test('Compact makes the band one line, and Details opens it again', async ($, on) => {
   await start($, on)
