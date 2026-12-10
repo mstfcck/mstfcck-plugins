@@ -39,6 +39,14 @@ Agents share no memory. `docs/` is the shared state: read `docs/memory.md` and t
 
 Escalate to the Brain, as a `proposed` decision plus one sentence in your report, when: it is a product decision; an idea is infeasible or much costlier than assumed; the market evidence contradicts it; two roles disagree; a gate cannot be met.
 
+## While the work runs
+The Brain must see who works on what without asking. The coordinator writes one short bullet, and no more, at each of these moments:
+- An agent starts: the role, its task and the stage. Example: `- architect: tech design for {feature} (stage 3)`.
+- An agent reports: the result in a few words, then the next step.
+- A gate passes or blocks, or the work waits for the Brain.
+
+Start agents in the background where the environment allows it, so that you can write these lines and answer the Brain while they work. When more than one agent works, name each one with its task. A bullet points to the work; it does not retell a report.
+
 ## Every report, in 15 lines or fewer
 - **Done:** documents and code (paths).
 - **Verified:** what you ran and what it printed. **Not verified:** what you did not check.
