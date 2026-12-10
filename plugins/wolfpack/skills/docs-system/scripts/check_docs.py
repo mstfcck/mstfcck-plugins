@@ -99,9 +99,9 @@ def verdict(text):
 
 
 def is_go(body):
-    """A feature may go on: the verdict of its Evaluation is Go, or a No-go that the Brain overrode."""
+    """A feature may go on: the verdict of its Evaluation is Go, or another verdict that the Brain overrode."""
     v = verdict(section(body, "Evaluation"))
-    return v == "go" or v.startswith("no-go, overridden by the brain")
+    return v == "go" or re.fullmatch(r"(no-go|needs research|go with changes), overridden by the brain\b.*", v) is not None
 
 
 def cells(row):
@@ -328,7 +328,7 @@ def gates(found, settled=()):
         ui, need = meta.get("ui") != "no", []
         if level >= ORDER.index("approved"):
             if not is_go(body):
-                need.append(("product-strategist", "'Verdict: Go' in its Evaluation section (or 'Verdict: No-go, overridden by the Brain' with the decision linked)"))
+                need.append(("product-strategist", "'Verdict: Go' in its Evaluation section (or 'Verdict: <the verdict>, overridden by the Brain' with the decision linked)"))
             if not re.search(r"\bAC-\d+\b", section(body, "Acceptance criteria")):
                 need.append(("product-strategist", "a criterion with an id (`AC-1: ...`) in its 'Acceptance criteria' section"))
             if live and not single("brief", "approved"):

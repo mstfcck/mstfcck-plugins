@@ -76,7 +76,7 @@ Gate errors (a status must be backed by documents):
 
 | Status | Needs |
 |---|---|
-| feature `approved` and later | `Verdict: Go` in its Evaluation section, or `Verdict: No-go, overridden by the Brain` with the decision linked; at least one criterion id `AC-n`; an `approved` brief; an `approved` roadmap; a `current` market overview |
+| feature `approved` and later | `Verdict: Go` in its Evaluation section, or `Verdict: <No-go | Needs research | Go with changes>, overridden by the Brain` with the decision linked; at least one criterion id `AC-n`; an `approved` brief; an `approved` roadmap; a `current` market overview |
 | feature `building` and later | an `approved` tech design with a feasible verdict; no `proposed` decision whose `Feature:` line names the feature; per `required` key (`security`, `privacy`, `performance`): its `approved` baseline or budget and the filled section of the tech design; unless `ui: no`: an `approved` design brief, a design concept `chosen`, `approved` foundations, an `approved` accessibility baseline, the latest design review `approved` |
 | feature `ready` and `shipped` | the latest code review `approved`; the latest QA report `passed`; a "Results" row per `AC-n` whose result is not a fail; every flag `done`; no open blocking or high issue whose `Feature:` names the feature; unless `ui: no`, rows without a fail in the design review's "Accessibility (WCAG 2.2)" table; with `security: required` or `privacy: required`, its latest review `approved`; with `performance: required`, rows without a fail in the QA report's "Performance" table; no `to set up` tool row that the keys depend on |
 | issue `resolved`, Kind `bug`, `chore` or `debt` | the latest code review with the issue's name `approved` |
@@ -86,7 +86,7 @@ Gate errors (a status must be backed by documents):
 - `designing` and `verifying` need nothing more than the status before them.
 - A `shipped` feature is not judged against documents that change later (brief, roadmap, overview, baselines, foundations, concept, tooling). Its own documents (reviews, criteria, flags, decisions, issues) still count.
 - Not checked by a machine: the order of the statuses, that `merge: auto` is the Brain's word, QA for an issue, who set an approval. Who sets which status: `feature-workflow`, "Who sets which status".
-- A "No-go" that the Brain overrides: write `Verdict: No-go, overridden by the Brain` and link the decision document.
+- A verdict other than "Go" that the Brain overrides: keep the verdict and write `Verdict: Needs research, overridden by the Brain` (or No-go, or Go with changes), and link the decision document.
 - Warnings do not fail the check: sentences over 25 words (shorten them); an estimate in people or time; an approved privacy baseline not updated for more than 183 days (re-check the laws).
 - Never change a status to get past a gate. If a gate blocks, the earlier stage is not done: do it, or escalate.
 - A new document type needs a new template first. Propose it to the docs-keeper; do not invent a location.
