@@ -129,9 +129,14 @@ def flag_rows(body):
     return table_rows(section(body, "Flags"))
 
 
+def belongs(meta):
+    """The features that an issue or a decision belongs to: `feature: a, b`."""
+    return [n.strip() for n in meta.get("feature", "").split(",") if n.strip()]
+
+
 def flag_state(row):
     """The first word of the status cell: `open` or `done`. A note may follow it (`done 2026-12-06: measured`)."""
-    return (re.match(r"[A-Za-z-]+", row[-1]) or [""])[0] if row else ""
+    return (re.match(r"[A-Za-z-]+", row[-1]) or [""])[0].lower() if row else ""
 
 
 def open_flags(body):
@@ -244,7 +249,7 @@ def scan(root, templates, today):
         for h in t["headings"]:
             if h not in have:
                 errors.append(f"{rel}: missing section '{h}'")
-        lines = text.count("\n") + 1
+        lines = body.split("\n## Log", 1)[0].rstrip("\n").count("\n") + 1  # the frontmatter and the log do not count: the log grows with every change
         if lines > t["max_lines"]:
             errors.append(f"{rel}: {lines} lines, limit is {t['max_lines']}. Shorten it or split it.")
         unfilled = [l.strip() for l in body.splitlines() if l.strip() in t["placeholders"]]
@@ -268,19 +273,20 @@ def scan(root, templates, today):
         kind = meta.get("type")
         if kind == "feature":
             for r in flag_rows(body):
-                if len(r) != 5 or not is_date(r[0], "%Y-%m-%d") or r[2] not in ROLES or flag_state(r) not in ("open", "done"):
-                    errors.append(f"{rel}: the flag row '{' | '.join(r)[:60]}' needs 5 cells: a YYYY-MM-DD date, from, for (a role name), "
-                                  "problem, and a status that starts with open or done. Write a `|` in a cell as `\\|`.")
+                if len(r) != 5 or not is_date(r[0], "%Y-%m-%d") or r[2] not in ROLES + ("lead",) or flag_state(r) not in ("open", "done"):
+                    errors.append(f"{rel}: the flag row '{' | '.join(r)[:60]}' needs 5 cells: a YYYY-MM-DD date, from, for (one role name, "
+                                  "or `lead` for the lead thread; two roles are two rows), problem, and a status that starts with open or done. Write a `|` in a cell as `\\|`.")
             if meta.get("size") == "XS":
                 errors.append(f"{rel}: size XS is not a feature. Work of one task starts from an issue document (`feature-workflow`).")
-        if kind in ("issue", "decision") and meta.get("feature") not in features | {"none"}:
-            errors.append(f"{rel}: frontmatter 'feature' must be the name of the feature it belongs to, or 'none'")
+        if kind in ("issue", "decision") and meta.get("feature") != "none" and not (belongs(meta) and set(belongs(meta)) <= features):
+            errors.append(f"{rel}: frontmatter 'feature' must be the name of the feature it belongs to (several: `a, b`), or 'none'. "
+                          "The role that owns the document sets it.")
         if kind == "tooling":
             for r in table_rows(section(body, "Tools")):
                 if len(r) != 9 or r[4].lower() not in ("in use", "to set up", "gap", "not needed") or r[-1] not in ROLES:
                     errors.append(f"{rel}: the tool row '{' | '.join(r)[:60]}' needs 9 cells, a status of in use | to set up | gap | not needed, "
                                   "and one role name as its owner")
-        n = long_sentences(body)
+        n = long_sentences(body) if meta["type"] != "reference" else 0  # a reference document keeps its own form
         if n:
             warnings.append(f"{rel}: {n} sentence(s) over {MAX_WORDS} words")
         hit = meta["type"] in SIZED_TYPES and HUMAN_ESTIMATE.search(no_code(body).split("\n## Log", 1)[0])  # a log line is "date role: text"
@@ -306,7 +312,7 @@ def gates(found, settled=()):
         return hits[-1] if hits else (None, None, "")
 
     def linked(doc_type, name):
-        return [(Path(r).stem, m, b) for r, m, b in by.get(doc_type, []) if m.get("feature") == name]
+        return [(Path(r).stem, m, b) for r, m, b in by.get(doc_type, []) if name in belongs(m)]
 
     def failed(rows, at):
         """True when a results table has no row, or a row whose result is empty or a fail."""
@@ -659,9 +665,10 @@ def migrate(root, templates, renamed):
                 lines = body.split("\n")
                 for i, l in enumerate(lines):
                     row = cells(l) if l.lstrip().startswith("|") else []
-                    if len(row) == 5 and is_date(row[0], "%Y-%m-%d") and re.match(r"(?i)(closed|resolved|fixed|open)\b", row[4]) and flag_state(row) not in ("open", "done"):
-                        word = "open" if row[4].lower().startswith("open") else "done"
-                        lines[i] = (word + re.sub(r"^[A-Za-z]+", "", row[4])).join(l.rsplit(row[4], 1))
+                    if len(row) == 5 and is_date(row[0], "%Y-%m-%d") and re.match(r"(?i)(closed|resolved|fixed)\b", row[4]):
+                        l = lines[i] = ("done" + re.sub(r"^[A-Za-z]+", "", row[4])).join(l.rsplit(row[4], 1))
+                    if len(row) == 5 and is_date(row[0], "%Y-%m-%d") and row[2] in ("coordinator", "lead thread", "project lead"):
+                        lines[i] = l.replace(f"| {row[2]} |", "| lead |", 1)
                 body = "\n".join(lines)
             add = {}
             if meta["type"] in ("issue", "feedback"):  # 'Kind: bug  ·  Severity: low' was a line of the Summary
@@ -679,10 +686,9 @@ def migrate(root, templates, renamed):
             if meta["type"] in ("issue", "decision") and "feature" not in meta:
                 named = {Path(m.group(2)).stem for m in LINK.finditer(body)
                          if "://" not in m.group(2) and (docs / "backlog" / "features").resolve() in (f.parent / m.group(2)).resolve().parents} & features
-                value = field(body, "Feature") or (named.pop() if len(named) == 1 else "" if named else "none")
+                value = field(body, "Feature") or ", ".join(sorted(named)) or "none"
                 body = re.sub(r"^Feature:.*\n", "", body, count=1, flags=re.M)
-                if value:
-                    add["feature"] = value
+                add["feature"] = value
             if add:
                 head = head.rstrip("\n").removesuffix("---") + "".join(f"{k}: {v}\n" for k, v in add.items()) + "---\n"
             text = head + body
@@ -702,13 +708,13 @@ def init(root, ci=False):
     if HERE == tools.resolve():
         sys.exit("This is the project's copy of the checker: it cannot update itself. Run the plugin's check_docs.py --init "
                  "(the wolfpack session start names its path).")
+    before, differed = stamp(root), installed(root)["differs"]
     if dst.is_dir():
         shutil.rmtree(dst)  # an exact copy: a template that this version no longer has must not stay valid
     shutil.copytree(src, dst)
     tools.mkdir(parents=True, exist_ok=True)
     shutil.copy(Path(__file__).resolve(), tools / "check_docs.py")
     shutil.copy(HERE / "check_git.py", tools / "check_git.py")  # branch names and commit messages
-    before = stamp(root)
     (tools / "legacy.txt").unlink(missing_ok=True)  # the list of exempt documents of older versions: they go to the archive now
     old = docs / "adoption.md"  # its name before 0.29.0
     if old.is_file() and not (docs / "adaptation.md").exists():
@@ -731,8 +737,10 @@ def init(root, ci=False):
         moved.append(rel.as_posix())
         renamed[f] = target
     settled = set(before.get("settled", []))
-    if str(before.get("version", "")) != version():
-        settled |= migrate(root, load_templates(dst), renamed)
+    if str(before.get("version", "")) != version() or differed:  # the installed files were another wolfpack's
+        found = migrate(root, load_templates(dst), renamed)
+        if str(before.get("version", "")) != version():  # what a version settled is recorded once, when the version changes
+            settled |= found
     (tools / "wolfpack.json").write_text(json.dumps({"version": version(), "settled": sorted(settled)}, indent=1) + "\n", encoding="utf-8")
     memory = docs / "memory.md"
     if not memory.exists():  # the Brain's standing decisions; the hooks give it to every session and subagent
@@ -924,7 +932,7 @@ def selftest():
             check(expect)
             put(issue, new, old)
         plain = issue.read_text()
-        issue.write_text(plain + "x\n" * 80 + " ".join(["word"] * 30) + ".\n")
+        issue.write_text(plain.replace("\n## Log", "\n" + "x\n" * 80 + " ".join(["word"] * 30) + ".\n\n## Log", 1) + "- x\n" * 80)  # the log does not count
         check("limit is 60")
         assert "1 sentence(s) over 25 words" in "\n".join(run(root, today=today)[1])
         issue.write_text(plain)

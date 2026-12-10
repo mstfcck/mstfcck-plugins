@@ -65,7 +65,7 @@ Form errors:
 - a template placeholder line left unfilled; a broken link to another file;
 - feature: size XS; a flag row without 5 cells (date, from, for = a role name, problem, a status that starts with `open` or `done`; a note may follow, as in `done 2026-12-06: measured`);
 - a frontmatter key of the type with a value outside its list (issue: `kind`, `severity`; feature: `size`, `ui`, `merge`, ...);
-- issue or decision whose frontmatter `feature` is not a feature's name or `none`;
+- issue or decision whose frontmatter `feature` is not a feature's name, several names (`a, b`) or `none`;
 - a tool row without 9 cells, a listed status and one role as owner;
 - a feature and an issue with the same name; a folder under `docs/` that starts with `_` and is not `_templates`, `_tools`, `_archive`;
 - a research or market document that is `current` but not updated for more than 183 days;

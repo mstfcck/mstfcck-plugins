@@ -31,4 +31,4 @@ Simplified Technical English. They apply to every document.
 6. Exact values: numbers, dates, versions, paths, URLs. No "soon", "some", "fast".
 7. No filler, no praise, no history. Each fact lives in one document; link to it.
 
-Short is a requirement: every template has a line limit. A document that does not fit holds more than one subject; split it.
+Short is a requirement: every template has a line limit. The frontmatter and the Log do not count. A document that does not fit holds more than one subject; split it.
