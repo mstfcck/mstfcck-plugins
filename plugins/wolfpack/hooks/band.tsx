@@ -101,11 +101,11 @@ async function readBoard($: EngineInterface, root: string, now: number): Promise
     // Why the project is not on this wolfpack: its version, or installed files that differ. Empty when it is.
     adapt:
       data.wolfpack.project !== data.wolfpack.plugin
-        ? `project on wolfpack ${data.wolfpack.project || 'before 0.29.0'}`
+        ? `the project is on wolfpack ${data.wolfpack.project || 'older than 0.29.0'}, start the adapter`
         : data.wolfpack.differs.length > 0
-          ? `${data.wolfpack.differs.length} installed files differ`
+          ? `${data.wolfpack.differs.length} installed files differ from this wolfpack, start the adapter`
           : data.adaptation.archived > 0 && data.adaptation.status !== 'done'
-            ? `adaptation open: ${data.adaptation.archived} archived`
+            ? `adaptation open, ${data.adaptation.archived} archived files left`
             : '',
     waiting: data.waiting,
     blockers: data.blockers,
@@ -513,10 +513,15 @@ export const register: Register = on => {
                 />
               ))}
               <Box flexGrow={1} />
-              {state.adapt && <Text color="warning">{`adapt: ${state.adapt}`}</Text>}
-              {state.errors > 0 && <Text color="error">{`docs check: ${state.errors} error${state.errors > 1 ? 's' : ''}`}</Text>}
               <Text dimColor>{`as of ${new Date(state.at).toTimeString().slice(0, 5)}`}</Text>
               <Button key="refresh" plain label="Refresh" onPress={() => refresh($, true)} />
+            </Box>
+          )}
+          {/* The warnings get a line of their own: next to the buttons they had no room and broke into columns. */}
+          {state && (state.adapt || state.errors > 0) && (
+            <Box flexDirection="row" gap={2}>
+              {state.errors > 0 && <Text color="error" wrap="truncate-end">{`docs check: ${state.errors} error${state.errors > 1 ? 's' : ''}`}</Text>}
+              {state.adapt && <Text color="warning" wrap="truncate-end">{`adapt: ${state.adapt}`}</Text>}
             </Box>
           )}
         </Box>
