@@ -73,8 +73,10 @@ def behind(b):
 def adapt_first(root, b):
     why = behind(b)
     if why:
-        return (f"\n\nADAPT FIRST: {why}. Before any other work, start the `adapter` agent (`project-adaptation`): it runs "
-                f"`python3 \"{CHECKER}\" --init --ci \"{root}\"` and brings every document to this version's form.")
+        return (f"\n\nADAPT FIRST: {why}. Tell the Brain this before any other work, and ask. Only the Brain's words start the "
+                f"adaptation: never start the `adapter` agent on your own. When the Brain says so, start it (`project-adaptation`): it runs "
+                f"`python3 \"{CHECKER}\" --init --ci \"{root}\"` and brings every document to this version's form. "
+                "Until then the docs check of this version cannot judge the project, and the hook does not run it.")
     state = (b or {}).get("adaptation") or {}
     if state.get("archived") and state.get("status") != "done":
         return (f"\n\nADAPTATION OPEN: docs/_archive holds {state['archived']} file(s) of the project's earlier form, and docs/adaptation.md "
@@ -385,10 +387,15 @@ def act(mode, data, root, role, path, target, snap, before):
                       "If this run needed none, say why in your report.", file=sys.stderr)
                 return 2
         why = behind(read_board(root)) if (root / "docs" / "_templates").is_dir() else ""
-        if why:
-            print(f"wolfpack: {why}. The checks of this version cannot judge the project until it is adapted. "
-                  f"Start the `adapter` agent (`project-adaptation`), or tell the Brain why you cannot.", file=sys.stderr)
+        if why and role == "adapter":
+            print(f"wolfpack: {why}. The adaptation is your work: run step 1 of `project-adaptation`, or say in your report why you cannot.", file=sys.stderr)
             return 2
+        if why:
+            # The adaptation starts on the Brain's words only: a block here made the session start it without an answer.
+            if not role:
+                print(f"wolfpack: {why}. The docs check did not run: this version cannot judge the project until it is adapted. "
+                      "To adapt it, say: start the adapter agent.", file=sys.stderr)
+            return 0
         for name, lead_in in (("check_docs.py", "the docs check fails. Fix these before you finish, or tell the Brain why you cannot"),
                               ("check_git.py", "the branch name or a commit message breaks the git conventions (see the `git-conventions` skill). "
                                                "Fix what is not pushed yet; for pushed history, tell the Brain")):

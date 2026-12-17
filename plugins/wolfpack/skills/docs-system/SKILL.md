@@ -18,7 +18,7 @@ description: The rules for every file under docs/ - the fixed folder layout, the
 - **Gates:** a feature's `status` (`approved`, `building`, `ready`, `shipped`), a `resolved` issue and a `released` release must be backed by documents. The error names what is missing, and `docs/status.md` shows what each feature still needs for its next stage.
 - A gate that blocks means the earlier stage is not done. Do it or escalate. Never change a status, a verdict or a key to pass.
 - Warnings do not fail: long sentences, estimates in people or time, an old privacy baseline.
-- No `docs/_tools/`, or the hook says "ADAPT FIRST"? Start the adapter. Nobody edits `docs/_tools/` or `docs/_templates/`: the hook blocks it.
+- No `docs/_tools/`, or the hook says "ADAPT FIRST"? Tell the Brain and ask: the adapter starts on the Brain's words. Nobody edits `docs/_tools/` or `docs/_templates/`: the hook blocks it.
 - The full layout table, the checker's options and the gate table are in `reference.md` next to this file. Read it when you need one of them, not before.
 
 ## Writing rules

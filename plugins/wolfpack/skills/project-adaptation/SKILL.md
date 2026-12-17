@@ -4,7 +4,7 @@ description: How the adapter brings a project to the form of the installed wolfp
 ---
 # Project adaptation
 
-Follow `team-charter` and `docs-system`. The goal: the project has 100% the form of the installed wolfpack version, and no knowledge is lost. Three triggers, one procedure: (A) a repository with code or documents and no wolfpack; (B) a project on an older wolfpack, where the hook says "ADAPT FIRST" at session start and blocks the stop; (C) the Brain starts the `adapter` agent directly, at any time.
+Follow `team-charter` and `docs-system`. The goal: the project has 100% the form of the installed wolfpack version, and no knowledge is lost. Three triggers, one procedure: (A) a repository with code or documents and no wolfpack; (B) a project on an older wolfpack, where the hook says "ADAPT FIRST" at session start, the lead thread asks the Brain, and the Brain says to start; (C) the Brain starts the `adapter` agent directly, at any time.
 
 ## Principles
 1. **The code is the truth about what the product does today.** A document that disagrees with the code is wrong: correct it. If you think the code is the bug, open an issue document.

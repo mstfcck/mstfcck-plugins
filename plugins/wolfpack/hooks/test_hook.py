@@ -117,14 +117,18 @@ def main():
         (root / "docs/bad.md").unlink()
         assert hook("stop")[0] == 0
 
-        # the project is not on this version: the adaptation comes first, and a session does not finish as if all were checked
+        # the project is not on this version: the Brain is told and asked. Nothing starts the adaptation on its own, and only the adapter is held
         template = root / "docs/_templates/issue.md"
         plain = template.read_text()
         template.write_text(plain + "\n## Extra\n")
         out = hook("session-start")[1]
         assert "ADAPT FIRST: 1 installed file(s) differ" in out and "--init" in out and str(root) in out, out
-        code, _, err = hook("stop")
-        assert code == 2 and "Start the `adapter` agent" in err, err
+        assert "Only the Brain's words start the adaptation" in out, out
+        code, out, err = hook("stop")
+        assert code == 0 and err == "" and "The docs check did not run" in json.loads(out)["systemMessage"], (out, err)
+        assert hook("stop", agent_type="wolfpack:developer", agent_id="b1") == (0, "", "")
+        code, _, err = hook("stop", agent_type="wolfpack:adapter", agent_id="b2")
+        assert code == 2 and "The adaptation is your work" in err, err
         template.write_text(plain)
         stamp = root / "docs/_tools/wolfpack.json"
         stamp.write_text('{"version": "0.20.1"}\n')
