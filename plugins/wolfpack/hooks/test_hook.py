@@ -35,13 +35,14 @@ def main():
             return hook("pre-tool", tool_input={"file_path": str(root / rel)}, **({"agent_type": role, "agent_id": "w"} if role else {}))[0]
 
         # a repository without wolfpack: the hook names the adapter and blocks nothing
-        assert "has no wolfpack docs system" in hook("session-start")[1] and hook("stop")[0] == 0
+        out = hook("session-start")[1]
+        assert "has no wolfpack docs system" in out and "load the `project-lead`" in out and "only the Brain's words start it" in out and hook("stop")[0] == 0
         check_docs.init(root)
         assert not check_docs.run(root, fix=True)[0]
 
         # the session start: the rules, and the next steps from the board
         code, out, _ = hook("session-start")
-        assert code == 0 and "wolfpack is active" in out and "The board is empty" in out and "ADAPT" not in out, out
+        assert code == 0 and "wolfpack is active" in out and "also loads `project-lead`" in out and "The board is empty" in out and "ADAPT" not in out, out
         feature = root / "docs/backlog/features/20261201/export.md"
         feature.parent.mkdir(parents=True)
         body = check_docs.PLACEHOLDER.sub("x", check_docs.parse((root / "docs/_templates/feature.md").read_text())[1])

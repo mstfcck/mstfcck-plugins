@@ -24,6 +24,7 @@ DOCS_ONLY = ROLES - {"architect", "developer", "qa-engineer", "adapter"}
 CHECKER = Path(__file__).resolve().parents[1] / "skills" / "docs-system" / "scripts" / "check_docs.py"
 REMINDER = """wolfpack is active in this repository.
 - Load the `team-charter` and `docs-system` skills before you work. Follow `feature-workflow`.
+- The session that talks to the Brain also loads `project-lead` before its first answer.
 - The user is the Brain. Evaluate and challenge an idea before design or code. Never fake feasibility.
 - Every piece of work leaves its document from its template under docs/.
 - Before you finish: python3 docs/_tools/check_docs.py --fix must report no errors.
@@ -273,9 +274,10 @@ def main():
     if not root:
         cwd = Path(data.get("cwd") or ".")
         if mode == "session-start" and any((d / ".git").exists() for d in [cwd, *cwd.glob("*")][:50]):
-            print(f"wolfpack {version()}: this repository has no wolfpack docs system. To work here with the team's rules, start the "
-                  "`adapter` agent first (`project-adaptation`): it installs the docs system, moves the documents the project has to "
-                  "docs/_archive and brings the project to this version's form.")
+            print(f"wolfpack {version()}: this repository has no wolfpack docs system. If you talk to the Brain, load the `project-lead` "
+                  "skill before your first answer. To work here with the team's rules, the `adapter` agent runs first "
+                  "(`project-adaptation`): it installs the docs system, moves the documents the project has to docs/_archive and brings "
+                  "the project to this version's form. Tell the Brain and ask: only the Brain's words start it.")
         return 0
     # Only this plugin's agents are roles: another plugin's `developer` is not held to wolfpack's lanes.
     kind = data.get("agent_type") or ""
