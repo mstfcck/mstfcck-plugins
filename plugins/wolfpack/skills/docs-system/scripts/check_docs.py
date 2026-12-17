@@ -759,6 +759,10 @@ def init(root, ci=False):
 
 def selftest():
     today = datetime.date(2026, 12, 10)
+
+    class Fixed(datetime.date):  # what the test writes through init() must have the test's date, not the real one
+        today = classmethod(lambda cls: today)
+    datetime.date = Fixed
     tdir = template_source()
     plugin = [sys.executable, str(Path(__file__).resolve())]
 
@@ -1148,20 +1152,22 @@ def stats_report(root):
     num = lambda n: f"{n / 1e6:.2f}M" if n >= 1e6 else f"{n / 1e3:.0f}k" if n >= 1e3 else str(n)
     out = ["# wolfpack statistics", "", f"Runs: {len(rows)}  ·  From {rows[0].get('date', '')} to {rows[-1].get('date', '')}  ·  Tokens: {num(sum(map(total, rows)))}", "",
            "Tokens are counted from the session transcripts on this machine. `New input` is input that was not read from the cache; "
-           "`Cached` is input read from the cache, which costs about a tenth. For money, see `/cost` in the session.", ""]
+           "`Cached` is input read from the cache, which costs about a tenth. Each request reads the whole context again, so `Cached` grows with "
+           "`Requests` times the context size; `Peak context` is the largest context of one request. Rows from before wolfpack 0.30.0 have neither. "
+           "For money, see `/cost` in the session.", ""]
     for title, key in (("By role", "role"), ("By model", "model"), ("By branch", "branch")):
         groups = {}
         for r in rows:
             groups.setdefault(r.get(key) or "-", []).append(r)
-        out += [f"## {title}", f"| {key.capitalize()} | Runs | New input | Cached | Output | All | Agent time |", "|---|---|---|---|---|---|---|"]
+        out += [f"## {title}", f"| {key.capitalize()} | Runs | Requests | Peak context | New input | Cached | Output | All | Agent time |", "|---|---|---|---|---|---|---|---|---|"]
         for k, g in sorted(groups.items(), key=lambda kv: -sum(map(total, kv[1]))):
             sec = sum(r.get("seconds", 0) for r in g)
-            out.append(f"| {k} | {len(g)} | {num(sum(r.get('in', 0) + r.get('cache_write', 0) for r in g))} | {num(sum(r.get('cache_read', 0) for r in g))} "
+            out.append(f"| {k} | {len(g)} | {sum(r.get('requests', 0) for r in g) or '-'} | {num(max(r.get('peak', 0) for r in g)) if any('peak' in r for r in g) else '-'} | {num(sum(r.get('in', 0) + r.get('cache_write', 0) for r in g))} | {num(sum(r.get('cache_read', 0) for r in g))} "
                        f"| {num(sum(r.get('out', 0) for r in g))} | {num(sum(map(total, g)))} | {sec // 60}m {sec % 60}s |")
         out.append("")
-    out += ["## Latest runs", "| Date | Role | Task | Branch | Model | All | Output | Time |", "|---|---|---|---|---|---|---|---|"]
+    out += ["## Latest runs", "| Date | Role | Task | Branch | Model | Requests | Peak context | All | Output | Time |", "|---|---|---|---|---|---|---|---|---|---|"]
     out += [f"| {r.get('date', '')} | {r.get('role', '')} | {(r.get('task') or '-').replace('|', '/')} | {r.get('branch') or '-'} | {r.get('model', '')} "
-            f"| {num(total(r))} | {num(r.get('out', 0))} | {str(r['seconds']) + 's' if 'seconds' in r else '-'} |" for r in rows[-20:][::-1]]
+            f"| {r.get('requests', '-')} | {num(r['peak']) if 'peak' in r else '-'} | {num(total(r))} | {num(r.get('out', 0))} | {str(r['seconds']) + 's' if 'seconds' in r else '-'} |" for r in rows[-20:][::-1]]
     return "\n".join(out) + "\n"
 
 
