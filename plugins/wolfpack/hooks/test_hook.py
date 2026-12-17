@@ -35,7 +35,8 @@ def main():
             return hook("pre-tool", tool_input={"file_path": str(root / rel)}, **({"agent_type": role, "agent_id": "w"} if role else {}))[0]
 
         # a repository without wolfpack: the hook names the adapter and blocks nothing
-        assert "has no wolfpack docs system" in hook("session-start")[1] and hook("stop")[0] == 0
+        out = hook("session-start")[1]
+        assert "has no wolfpack docs system" in out and "load the `project-lead`" in out and "only the Brain's words start it" in out and hook("stop")[0] == 0
         check_docs.init(root)
         assert not check_docs.run(root, fix=True)[0]
 
