@@ -11,6 +11,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROLES = {"product-strategist", "market-hunter", "domain-researcher", "uxui-designer", "design-reviewer",
@@ -165,6 +166,15 @@ def state_dir(root):
     return d
 
 
+def beside_code(root, snap):
+    """True when a role that writes code worked while this documents-only role did: one runs now (its `running-` file,
+    not older than a day), or one stopped after this role started. Then a changed file outside docs/ can be its work."""
+    d = state_dir(root)
+    stopped = d / "code-stopped"
+    return (any(time.time() - f.stat().st_mtime < 86400 for f in d.glob("running-*"))
+            or (stopped.is_file() and stopped.stat().st_mtime_ns >= snap.stat().st_mtime_ns))
+
+
 def log(root, text):
     """One line per hook run in .git/wolfpack/hook.log, to answer "why did the hook do nothing?"."""
     f = state_dir(root) / "hook.log"
@@ -271,6 +281,14 @@ def main():
     snap = state_dir(root) / f"agent-{data.get('agent_id')}.json"
     before = state_dir(root) / f"docs-{data.get('agent_id')}.json"
     note = ""
+    if role in ROLES - DOCS_ONLY and data.get("agent_id") and mode in ("subagent-start", "stop"):
+        # Which roles that write code work now, so a documents-only role is not blamed for their files (`beside_code`).
+        running = state_dir(root) / f"running-{data['agent_id']}"
+        if mode == "stop":
+            running.unlink(missing_ok=True)
+            (state_dir(root) / "code-stopped").write_text("")
+        else:
+            running.write_text(role)
     if mode == "stop":
         try:
             row = record(root, data, role)
@@ -286,6 +304,8 @@ def main():
             f.write(json.dumps({"date": datetime.date.today().isoformat(), "mode": mode, "role": role or "lead",
                                 "version": version(), "message": said.getvalue().strip()[:600]}) + "\n")
         print(said.getvalue().rstrip() + FEEDBACK, file=sys.stderr)
+    elif mode == "stop" and said.getvalue():
+        note = "\n".join(filter(None, [said.getvalue().strip(), note]))  # a notice that does not block is for the Brain
     elif said.getvalue():
         print(said.getvalue(), end="", file=sys.stderr)
     if note and code == 0:
@@ -331,8 +351,13 @@ def act(mode, data, root, role, path, target, snap, before):
         viol = state_dir(root) / "violations.json"
         if not role and viol.is_file():
             now = outside_docs(root)
-            left = [f"{r}: {line}" for r, line in json.loads(viol.read_text()) if line in now]
+            held = [(r, line, bool(more and more[0])) for r, line, *more in json.loads(viol.read_text()) if line in now]
             viol.unlink()
+            left, shared = ([f"{r}: {line}" for r, line, beside in held if beside is want] for want in (False, True))
+            if shared:
+                print("wolfpack: files outside docs/ changed while a role that writes documents only worked, and a role that writes code "
+                      "worked at the same time:\n" + "\n".join(shared[:20]) + "\nThey can be the work of the parallel agent, so nothing is blocked "
+                      "and nothing is to undo. Look at them only if no agent was asked to change these files.", file=sys.stderr)
             if left:
                 print("wolfpack: a role that writes documents only changed files outside docs/:\n" + "\n".join(left[:20])
                       + "\nUndo these changes, or tell the Brain why they stay.", file=sys.stderr)
@@ -341,8 +366,11 @@ def act(mode, data, root, role, path, target, snap, before):
             new = sorted(outside_docs(root) - set(json.loads(snap.read_text())))
             if new:
                 # A cloud thread does not hold a subagent on this exit code, so the lead thread checks again when it stops.
-                held = json.loads(viol.read_text()) if viol.is_file() else []
-                viol.write_text(json.dumps(held + [[role, line] for line in new]))
+                held, beside = json.loads(viol.read_text()) if viol.is_file() else [], beside_code(root, snap)
+                viol.write_text(json.dumps(held + [[role, line, beside] for line in new]))
+                if beside:  # not this role's files for certain: the lead thread tells the Brain, and nobody is told to undo
+                    new = []
+            if new:
                 print(f"wolfpack: files outside docs/ changed while the {role} worked:\n" + "\n".join(new[:20])
                       + "\nThis role writes documents only. Undo your changes to these files. "
                       "If another agent made them, say so in your report.", file=sys.stderr)

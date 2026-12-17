@@ -10,6 +10,7 @@ max_lines: 140
 
 ## Verdict
 <Approved | Changes required>. Reviewed: <design artifact URL, design export, or UI diff>.
+<A second review of the same name on one day is the file `{name}-r2.md`, then `-r3`. The latest one counts.>
 
 ## Results
 | Checklist item | Result (pass / fail / not applicable / not verifiable) | Evidence |

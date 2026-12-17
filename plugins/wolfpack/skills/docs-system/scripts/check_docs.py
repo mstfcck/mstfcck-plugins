@@ -46,6 +46,10 @@ ISSUE_KINDS = ("bug", "chore", "debt", "risk", "question")
 SEVERITIES = ("blocking", "high", "normal", "low")
 CODE_KINDS = ("bug", "chore", "debt")  # an issue of these kinds changes code, so it needs a code review before it is resolved
 REVIEWS = ("code-review", "design-review", "security-review", "privacy-review", "qa-report")
+ROUND = re.compile(r"-r([2-9]|[1-9]\d+)$")  # a second review on the same day: `{name}-r2.md`, then `-r3`
+SIZE_FREE = ("idea", "evaluating", "rejected")  # a feature gets its size when it is approved
+# Quoted words of wolfpack itself that the feedback report keeps. Every other quoted text can be a name of the project.
+OWN_WORDS = ("idea", "evaluating", "approved", "designing", "building", "verifying", "ready", "shipped", "resolved", "released", "done")
 INSTALLED = ("_templates", "_tools", "_archive")  # the only folders under docs/ that hold no documents of a type
 EMPTY = {"", "none", "pending", "n/a", "tbd", "todo"}  # a section that says nothing
 # A draft of these is the team's own work: the owner role approves it, not the Brain.
@@ -156,6 +160,22 @@ def field(body, key):
     return m.group(1).lower() if m else ""
 
 
+def subject(doc_type, rel, names=()):
+    """(name, date folder, round) of a document. A review or a QA report named `{name}-r2` is round 2 for `{name}`,
+    unless a feature or an issue has that whole name."""
+    stem, day = Path(rel).stem, Path(rel).parent.name
+    m = ROUND.search(stem) if doc_type in REVIEWS and stem not in names else None
+    return (stem[:m.start()], day, int(m.group(1))) if m else (stem, day, 1)
+
+
+def scrub(line):
+    """One line of a hook message without what belongs to the project: every file path, and every quoted text that is not
+    a word of wolfpack. A quote that a cut left open goes to the end of the line."""
+    line = re.sub(r"[\w.@+~-]*(?:/[\w.@+~-]+)+/?|[\w@+~-]+(?:\.[\w@+~-]+)*\.[A-Za-z]\w{0,9}\b", "<file>", line)
+    return re.sub(r"""(?<!\w)(['"])(.*?)(?:\1(?!\w)|$)""",
+                  lambda m: m.group(0) if m.group(2) in OWN_WORDS and m.group(0).endswith(m.group(1)) else f"{m.group(1)}<name>{m.group(1)}", line)
+
+
 def choices(value):
     return [s.strip() for s in value.split("|")]
 
@@ -237,6 +257,8 @@ def scan(root, templates, today):
         if meta.get("status") and meta["status"] not in t["statuses"]:
             errors.append(f"{rel}: status '{meta['status']}' is not one of {' | '.join(t['statuses'])}")
         for key, allowed in t["extras"].items():
+            if key == "size" and not meta.get(key) and meta.get("status") in SIZE_FREE:
+                continue
             if meta.get(key) not in allowed and (key, meta.get(key)) != ("size", "XS"):  # XS has its own message
                 errors.append(f"{rel}: frontmatter '{key}' must be one of {' | '.join(allowed)}")
         for key in ("created", "updated"):
@@ -307,9 +329,15 @@ def gates(found, settled=()):
     def single(doc_type, want):
         return any(m.get("status") == want for _, m, _ in by.get(doc_type, []))
 
+    named = {Path(r).stem for t in ("feature", "issue") for r, _, _ in by.get(t, [])}
+
+    def rounds(doc_type, name):
+        """The documents of one type for one name, oldest first: by date folder, then by round (`-r2`)."""
+        return [(r, m.get("status"), b) for _, r, m, b in sorted((subject(doc_type, r, named)[1:], r, m, b) for r, m, b in by.get(doc_type, [])
+                                                              if subject(doc_type, r, named)[0] == name)]
+
     def latest(doc_type, name):
-        hits = sorted((r, m.get("status"), b) for r, m, b in by.get(doc_type, []) if Path(r).stem == name)
-        return hits[-1] if hits else (None, None, "")
+        return (rounds(doc_type, name) or [(None, None, "")])[-1]
 
     def linked(doc_type, name):
         return [(Path(r).stem, m, b) for r, m, b in by.get(doc_type, []) if name in belongs(m)]
@@ -362,19 +390,34 @@ def gates(found, settled=()):
                     need.append(("uxui-designer", "an approved docs/design/foundations.md"))
                 if live and not single("accessibility-baseline", "approved"):
                     need.append(("uxui-designer", "an approved docs/accessibility/baseline.md (or 'ui: no')"))
-                if latest("design-review", name)[1] != "approved":
-                    need.append(("design-reviewer", f"the latest design-review '{name}' approved"))
+                # The review of the built UI can ask for changes while the feature is rightly `building`: the latest one counts from `ready`.
+                if not any(st == "approved" for _, st, _ in rounds("design-review", name)):
+                    need.append(("design-reviewer", f"an approved design-review '{name}'"))
         if level >= ORDER.index("ready"):
+            if ui and latest("design-review", name)[1] != "approved":
+                need.append(("design-reviewer", f"the latest design-review '{name}' approved"))
             if latest("code-review", name)[1] != "approved":
                 need.append(("code-reviewer", f"the latest code-review '{name}' approved"))
             _, st, qa = latest("qa-report", name)
-            if st != "passed":
+            # The Brain's exception: the report stays `failed`, says so, and links an accepted decision of this feature.
+            over = (st == "failed" and section(qa, "Verdict").lower().startswith("failed, overridden by the brain")
+                    and any(m.get("status") == "accepted" and f"/{stem}.md" in qa for stem, m, _ in linked("decision", name)))
+            if st != "passed" and not over:
                 need.append(("qa-engineer", f"the latest qa-report '{name}' passed"))
             results = table_rows(section(qa, "Results"))
             ids = sorted(set(re.findall(r"\bAC-\d+\b", section(body, "Acceptance criteria"))), key=lambda i: int(i[3:]))
-            unchecked = [i for i in ids if failed([r for r in results if re.search(rf"\b{i}\b", r[0])], 3)]
+            tracked = " ".join(b for _, m, b in linked("issue", name) if m.get("status") in ("open", "in-progress"))
+            unchecked, untracked = [], []
+            for i in ids:
+                rows = [r for r in results if re.search(rf"\b{i}\b", r[0])]
+                if over and rows and all(len(r) > 3 and r[3] for r in rows):  # each fail that the Brain accepted keeps its open issue
+                    untracked += [i] if failed(rows, 3) and not re.search(rf"\b{i}\b", tracked) else []
+                elif failed(rows, 3):
+                    unchecked.append(i)
             if unchecked:
                 need.append(("qa-engineer", f"a row in the 'Results' section of qa-report '{name}' for {', '.join(unchecked)}, with a result that is not a fail"))
+            if untracked:
+                need.append(("qa-engineer", f"an open issue with `feature: {name}` that names {', '.join(untracked)}: the Brain's override covers a failed criterion only while its issue is open"))
             for r in open_flags(body):
                 need.append((r[2] if len(r) == 5 and r[2] in ROLES else "lead", f"its flag of {r[0]} `done` (the work is done, or the flag moved to an issue that the row links)"))
             for stem, m, b in linked("issue", name):
@@ -481,9 +524,9 @@ def board(found, missing):
     issues = [(r, m, b) for r, m, b in found if m["type"] == "issue" and m.get("status") in ("open", "in-progress")]
     blockers = [item(r, m, f"issue, {m.get('severity')}") for r, m, b in issues if m.get("severity") in ("blocking", "high")]
     latest = {}
-    for r, m, _ in sorted(found):
-        if m["type"] in REVIEWS:
-            latest[(m["type"], Path(r).stem)] = (r, m)
+    named = {Path(r).stem for r, m, _ in found if m["type"] in ("feature", "issue")}
+    for (name, _, _), r, m in sorted((subject(m["type"], r, named), r, m) for r, m, _ in found if m["type"] in REVIEWS):
+        latest[(m["type"], name)] = (r, m)  # the last of a name wins: the newest date folder, then the highest round
     blockers += [item(r, m, f"{t}: {m.get('status')}") for (t, name), (r, m) in sorted(latest.items())
                  if m.get("status") not in ("approved", "passed") and features.get(name) != "shipped"]
     # Flags: one role tells another of a problem. Its links are relative to the feature, so only their text is kept.
@@ -751,10 +794,12 @@ def init(root, ci=False):
                           + re.sub(r"^- YYYY-MM-DD .*$", f"- {today} adapter: created by check_docs.py --init.", body, flags=re.M),
                           encoding="utf-8")
     workflow = root / ".github" / "workflows" / "docs-check.yml"
-    # The workflow is wolfpack's own file when it has this name and runs the checker: then it follows the version too.
-    if ci and (not workflow.exists() or "docs/_tools/check_docs.py" in workflow.read_text(encoding="utf-8")):
+    # A workflow that exists is the project's file: the project can have changed it, so the install never writes over it.
+    if ci and not workflow.exists():
         workflow.parent.mkdir(parents=True, exist_ok=True)
         workflow.write_text(CI_WORKFLOW, encoding="utf-8")
+    elif ci and workflow.read_text(encoding="utf-8") != CI_WORKFLOW:
+        print(f"{workflow.relative_to(root).as_posix()} is not wolfpack's text and was not changed. To take wolfpack's, delete it and run --init --ci again.")
     return moved
 
 
@@ -830,6 +875,10 @@ def selftest():
         put(doc, "| waiting |", "| migrated |")
         check()
         assert init(root) == []  # a second run moves nothing
+        workflow = root / ".github/workflows/docs-check.yml"
+        workflow.write_text(CI_WORKFLOW + "      - run: make test\n", encoding="utf-8")  # the project changed its workflow
+        again = subprocess.run(plugin + ["--init", "--ci", str(root)], capture_output=True, text=True)
+        assert "make test" in workflow.read_text() and "docs-check.yml is not wolfpack's text and was not changed" in again.stdout, again
         state = installed(root)
         assert state["differs"] == [] and state["project"] == state["plugin"] != "", state
         (root / "docs/_templates/issue.md").write_text("changed\n", encoding="utf-8")
@@ -855,6 +904,7 @@ def selftest():
         make, put, add_row, check, now = lab(root)
         init(root)
         feature = make("feature", "docs/backlog/features/20261201/export.md", "idea")
+        put(feature, "size: M\n", "")  # an idea has no size yet, and the install does not invent one
         add_row(feature, "Flags", "| 2026-12-02 | developer | architect | No folder picker | Closed 2026-12-03: built |")
         issue = make("issue", "docs/backlog/issues/20261201/old-bug.md", "resolved")
         for line in ("kind: bug\n", "severity: normal\n", "feature: none\n"):
@@ -872,7 +922,7 @@ def selftest():
         (root / "docs/_tools/wolfpack.json").write_text('{"version": "0.20.1"}', encoding="utf-8")
         assert init(root) == ["old.md"]
         check("docs/_archive holds 1 file(s) and docs/adaptation.md is missing")
-        assert "| done 2026-12-03: built |" in feature.read_text(), feature.read_text()
+        assert "| done 2026-12-03: built |" in feature.read_text() and "\nsize:" not in feature.read_text(), feature.read_text()
         assert "kind: bug\nseverity: normal\nfeature: export\n---\n" in issue.read_text() and "Kind:" not in issue.read_text() and "(../../../_archive/old.md)" in issue.read_text(), issue.read_text()
         assert "feature: none" in free.read_text() and "owner: domain-researcher" in research.read_text()
         text = review.read_text()
@@ -913,6 +963,14 @@ def selftest():
             put(feature, old, new)
             check(expect)
             feature.write_text(plain)
+        plain = feature.read_text()
+        put(feature, "size: M\n", "")  # the size is needed from `approved`, not before
+        check()
+        put(feature, "status: idea", "status: rejected")
+        check()
+        put(feature, "status: rejected", "status: approved")
+        check("frontmatter 'size' must be one of S | M | L | XL")
+        feature.write_text(plain)
         put(feature, "|---|---|---|---|---|\n", "|---|---|---|---|---|\n| 2026-12-03 | qa-engineer | developer | `a|b` and c \\| d lose a [row](sample-feature.md) | open |\n")
         put(feature, "## Flags\n", "## Flags \n")  # a space after a heading must not hide its section
         check()
@@ -999,12 +1057,11 @@ def selftest():
         make("design-foundations", "docs/design/foundations.md", "approved")
         check("needs an approved docs/accessibility/baseline.md")
         make("accessibility-baseline", "docs/accessibility/baseline.md", "approved", wcag="AA")
-        check("the latest design-review 'sample-feature' approved")
+        check("an approved design-review 'sample-feature'")
         review = make("design-review", "docs/design/reviews/20261202/sample-feature.md", "approved")
         check()
         again = make("design-review", "docs/design/reviews/20261203/sample-feature.md", "changes-required")
-        check("the latest design-review 'sample-feature' approved")
-        again.unlink()
+        check()  # the review of the built UI asks for changes: `building` is still right, `ready` is not
         put(feature, "security: none", "security: required")
         put(feature, "performance: none", "performance: required")
         check("needs an approved docs/security/baseline.md")
@@ -1028,8 +1085,19 @@ def selftest():
         assert "qa-report: failed" in [x["what"] for x in now()["blockers"]]
         assert ("qa-engineer", "the latest qa-report 'sample-feature' passed") in [(n["role"], n["what"]) for n in now()["features"][0]["missing"]]
         put(feature, "status: verifying", "status: ready")
+        check("the latest design-review 'sample-feature' approved")
+        again.unlink()
         check("the latest code-review 'sample-feature' approved")
         make("code-review", "docs/verification/code-reviews/20261203/sample-feature.md", "approved")
+        # a second review on the same day is `-r2`: the highest round of the newest day is the latest
+        round2 = make("code-review", "docs/verification/code-reviews/20261203/sample-feature-r2.md", "changes-required")
+        check("the latest code-review 'sample-feature' approved")
+        assert "code-review: changes-required" in [x["what"] for x in now()["blockers"]]
+        make("code-review", "docs/verification/code-reviews/20261203/sample-feature-r10.md", "approved")
+        check("the latest qa-report 'sample-feature' passed")
+        assert "code-review: changes-required" not in [x["what"] for x in now()["blockers"]]
+        round2.with_name("sample-feature-r10.md").unlink()
+        round2.unlink()
         check("the latest qa-report 'sample-feature' passed")
         put(qa, "status: failed", "status: passed")
         check("a row in the 'Results' section of qa-report 'sample-feature' for AC-1")
@@ -1044,6 +1112,26 @@ def selftest():
         make("privacy-review", "docs/verification/privacy/20261203/sample-feature.md", "approved")
         check("measurements without a fail in the 'Performance' section of qa-report")
         add_row(qa, "Performance", "| 1 | 200 ms | 140 ms | k6, local | pass |")
+        check()
+        # the Brain's exception: a failed QA run passes only with its words in the verdict, an accepted decision and an open issue per failed criterion
+        passed = qa.read_text()
+        put(qa, "status: passed", "status: failed")
+        put(qa, "| test | pass |", "| test | fail |")
+        put(qa, "## Verdict\nx.", "## Verdict\nFailed, overridden by the Brain.")
+        check("the latest qa-report 'sample-feature' passed")
+        put(qa, "## Issues opened\n", "## Issues opened\n[decision](../../../decisions/20261203/pick-a-store.md)\n")
+        check("an open issue with `feature: sample-feature` that names AC-1")
+        known = make("issue", "docs/backlog/issues/20261203/export-fails.md", "open", feature="sample-feature")
+        check("an open issue with `feature: sample-feature` that names AC-1")
+        put(known, "## Summary\n", "## Summary\nAC-1 fails.\n")
+        check()
+        put(decision, "status: accepted", "status: proposed")
+        check("the latest qa-report 'sample-feature' passed")
+        put(decision, "status: proposed", "status: accepted")
+        put(qa, "Failed, overridden by the Brain.", "Failed.")
+        check("the latest qa-report 'sample-feature' passed")
+        known.unlink()
+        qa.write_text(passed)
         check()
         put(feature, "| done |", "| open |")
         check("needs its flag of 2026-12-03 `done`")
@@ -1102,7 +1190,18 @@ def selftest():
         fb.write_text(clean + "\nSee docs/_tools/check_docs.py and docs/backlog/features/20261201/sample-feature.md.\n")
         check("names docs/backlog/features/20261201/sample-feature.md: a file of this project")
         fb.write_text(clean)
+        (root / ".git/wolfpack").mkdir(parents=True)
+        (root / ".git/wolfpack/blocks.jsonl").write_text("".join(json.dumps({"mode": "stop", "role": "lead", "message": m}) + "\n" for m in (
+            "wolfpack: the docs check fails:\nERROR docs/backlog/features/20261201/slow-start.md: status 'building' needs an approved design-review 'slow-start'",
+            "wolfpack: files outside docs/ changed while the docs-keeper worked:\n?? apps/android/app/src/PlayerScreen.kt",
+            "wolfpack: files outside docs/ changed while the docs-keeper worked:\n M Makefile",
+            "wolfpack: the git check fails:\nERROR commit abc1234: 'add the tv guide to the player's home' is not '<type>[(scope)][!]: <description>'",
+            "wolfpack: the docs check fails:\nERROR " + "x" * 120 + " the flag row 'the tv guide is")), encoding="utf-8")
         report = feedback_report(root)
+        shutil.rmtree(root / ".git")
+        for word in ("slow-start", "apps", "PlayerScreen", "Makefile", "tv guide", "docs/backlog"):
+            assert word not in report, (word, report)
+        assert "ERROR <file>: status 'building' needs an approved design-review '<name>'" in report and "| 2 |  | stop | lead | wolfpack: files outside docs/ changed while the docs-keeper worked: |" in report, report
         assert "Open entries: 1" in report and "## 1. feedback" in report and "### Suggested change" in report and "## Hook blocks" in report, report
         put(fb, "kind: check-wrong", "kind: other")
         check("kind")
@@ -1135,10 +1234,12 @@ def feedback_report(root):
             "Repeated blocks for one cause are worth a look."]
     count = {}
     for x in rows:
-        key = (x.get("version", ""), x.get("mode", ""), x.get("role", ""), re.sub(r"docs/\S+?\.md", "<document>", " / ".join(x.get("message", "").splitlines()[:2]))[:170])
+        # The first line says which block it was. The second is kept only when it is a checker's error: any other is a list of files.
+        lines = x.get("message", "").splitlines()
+        key = (x.get("version", ""), x.get("mode", ""), x.get("role", ""), " / ".join(scrub(l) for l in lines[:1] + [l for l in lines[1:2] if l.startswith("ERROR")])[:170])
         count[key] = count.get(key, 0) + 1
     if count:
-        out += ["", "| Times | Version | Hook | Role | Message (document names removed) |", "|---|---|---|---|---|"]
+        out += ["", "| Times | Version | Hook | Role | Message (file paths and names removed) |", "|---|---|---|---|---|"]
         out += [f"| {n} | {k[0]} | {k[1]} | {k[2]} | {k[3].replace('|', '/')} |" for k, n in sorted(count.items(), key=lambda kv: -kv[1])[:20]]
     return "\n".join(out) + "\n"
 
