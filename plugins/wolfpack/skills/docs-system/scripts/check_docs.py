@@ -618,7 +618,7 @@ def installed(root):
     An empty list and equal versions mean that the project's checker and templates are this wolfpack's, byte for byte."""
     docs, src = root / "docs", template_source()
     mine = str(stamp(root).get("version", ""))
-    pairs = [(HERE / n, docs / "_tools" / n) for n in ("check_docs.py", "check_git.py")] + [(f, docs / "_templates" / f.name) for f in sorted(src.glob("*.md"))]
+    pairs = [(HERE / n, docs / "_tools" / n) for n in ("check_docs.py", "check_git.py", "run_quiet.py")] + [(f, docs / "_templates" / f.name) for f in sorted(src.glob("*.md"))]
     differs = [b.relative_to(root).as_posix() for a, b in pairs if not b.is_file() or a.read_bytes() != b.read_bytes()]
     differs += [f.relative_to(root).as_posix() for f in sorted((docs / "_templates").glob("*")) if not (src / f.name).is_file()]
     return {"project": mine, "plugin": version(), "differs": differs}
@@ -715,6 +715,7 @@ def init(root, ci=False):
     tools.mkdir(parents=True, exist_ok=True)
     shutil.copy(Path(__file__).resolve(), tools / "check_docs.py")
     shutil.copy(HERE / "check_git.py", tools / "check_git.py")  # branch names and commit messages
+    shutil.copy(HERE / "run_quiet.py", tools / "run_quiet.py")  # the short form of a long command's output
     (tools / "legacy.txt").unlink(missing_ok=True)  # the list of exempt documents of older versions: they go to the archive now
     old = docs / "adoption.md"  # its name before 0.29.0
     if old.is_file() and not (docs / "adaptation.md").exists():
