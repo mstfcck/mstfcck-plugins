@@ -177,13 +177,25 @@ The **adaptation** brings a project to the form of the installed wolfpack. The `
 - The adaptation is `done` at 100%: no row waits, the docs check is clean, and the installed files are identical to the plugin's. Only then the adapter offers you the deletion of `docs/_archive/`. The deletion is optional, and only your words delete it.
 - To start it by hand, say in a session: "start the adapter agent".
 
+## Updating wolfpack
+
+1. Install the new version of the plugin (for the Claude app: upload the new package).
+2. **Start a new session.** A session loads the plugin when it starts and keeps that copy until it ends. A session that was open before the update runs the old version. `/reload-plugins` exists in the terminal only.
+3. Read the band: it shows the version of the code that runs in this session, not the version you installed last. An old number means an old session.
+4. In each project, the first session says "ADAPT FIRST" when the project's `docs/_tools/` and `docs/_templates/` differ from the new version. Start the `adapter` agent; with no change of form, its first step (`check_docs.py --init`) is all the work.
+5. Commit the changed `docs/_tools/` and `docs/_templates/`, so the project's CI runs the same checker.
+
 ## Cost
 
-A team of agents spends tokens. wolfpack keeps that low in four ways:
+A team of agents spends tokens. wolfpack keeps that low in these ways:
 - **Little text at start.** Every role loads the charter and the core of the docs system. The layout table, the gate table, the standards (ASVS, WCAG, the privacy checklist) and the other skills load only when the work needs them.
 - **Only the roles a stage needs.** A small change (an issue) is a developer, a code review and the docs check. Design, security and privacy reviews run when the feature's keys or the changed files call for them.
 - **Less code.** The developer takes the first option that fully works: nothing, what the codebase has, the platform, an installed dependency, then the minimum. Validation, error handling that prevents data loss, security and accessibility are never cut.
 - **Short reports and documents.** Reports are 15 lines or fewer; every template has a line limit.
+- **A small lead context.** Each request reads the whole context of its thread again, so a long lead thread costs the most. When the context of the lead thread passes each 100k tokens, the hook tells you to start a new thread: the documents hold the state, and the session start gives the next steps.
+- **Short command output.** `docs/_tools/run_quiet.py <command>` prints the exit code, the failure lines and the end of a long command, and keeps the full output in a file. The `qa-engineer` runs its suites through it and stops after 150 turns.
+
+`python3 docs/_tools/check_docs.py --stats` shows where the tokens went: by role, model and branch, with the requests and the peak context of each run.
 
 `bench/run.py` measures it: fixed tasks on a generated sample repository (a code review, a bug fix from an issue, a tooling document, and on request a whole feature, a correction from the Brain and an oversized proposal from the Brain), run with a given copy of the plugin, with checks on the result. `bench/results.jsonl` holds the runs. The recorded results are from 0.16.0 to 0.18.0: they are historical, and say nothing about this version. It costs real money (about 2 USD for the three default tasks, 4 to 5 USD for the feature task), so run it on purpose, before and after a change to the rules:
 
