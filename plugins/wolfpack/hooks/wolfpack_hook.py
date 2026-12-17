@@ -24,6 +24,7 @@ DOCS_ONLY = ROLES - {"architect", "developer", "qa-engineer", "adapter"}
 CHECKER = Path(__file__).resolve().parents[1] / "skills" / "docs-system" / "scripts" / "check_docs.py"
 REMINDER = """wolfpack is active in this repository.
 - Load the `team-charter` and `docs-system` skills before you work. Follow `feature-workflow`.
+- The session that talks to the Brain also loads `project-lead` before its first answer.
 - The user is the Brain. Evaluate and challenge an idea before design or code. Never fake feasibility.
 - Every piece of work leaves its document from its template under docs/.
 - Before you finish: python3 docs/_tools/check_docs.py --fix must report no errors.

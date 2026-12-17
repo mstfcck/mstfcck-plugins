@@ -41,7 +41,7 @@ def main():
 
         # the session start: the rules, and the next steps from the board
         code, out, _ = hook("session-start")
-        assert code == 0 and "wolfpack is active" in out and "The board is empty" in out and "ADAPT" not in out, out
+        assert code == 0 and "wolfpack is active" in out and "also loads `project-lead`" in out and "The board is empty" in out and "ADAPT" not in out, out
         feature = root / "docs/backlog/features/20261201/export.md"
         feature.parent.mkdir(parents=True)
         body = check_docs.PLACEHOLDER.sub("x", check_docs.parse((root / "docs/_templates/feature.md").read_text())[1])

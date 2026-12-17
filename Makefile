@@ -14,7 +14,7 @@ test:
 	python3 -m py_compile $(P)/hooks/wolfpack_hook.py bench/run.py \
 		$(P)/skills/accessibility-conformance/scripts/build_wcag.py $(P)/skills/security-verification/scripts/build_asvs.py
 	python3 -c "import json; [json.load(open(f)) for f in ('.claude-plugin/marketplace.json', '$(P)/.claude-plugin/plugin.json', '$(P)/hooks/hooks.json')]"
-	python3 -c "t=open('PROJECT_INSTRUCTIONS.md').read().split('---\n',1)[1].strip(); assert len(t) <= 7000, len(t)"
+	python3 -c "t=open('$(P)/skills/project-lead/SKILL.md').read().split('---\n',2)[2].strip(); assert len(t) <= 7000, len(t)"
 
 # Everything before a release: `test`, and the two checks that need the claude CLI (not in CI).
 check: test

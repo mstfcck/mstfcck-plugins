@@ -125,6 +125,7 @@ plugins/wolfpack/
                          design-foundations, design-concept, design-brief, design-review, tech-design, security-baseline,
                          privacy-baseline, performance-budget, code-review, security-review, privacy-review, qa-report, release,
                          changelog, tooling, glossary, memory, feedback, adaptation
+    project-lead/        how the session that talks to the Brain leads: ideas, process, when to ask, reports, what never to do
     product-discovery/   discovery checklist
     project-adaptation/  bring an existing project, or a project on an older wolfpack, to the form of the installed wolfpack:
                          docs/adaptation.md, docs/_archive/, CLAUDE.md, debt
@@ -138,7 +139,7 @@ plugins/wolfpack/
                          scripts/build_wcag.py
     git-conventions/     Conventional Branch 1.1.0 and Conventional Commits 1.0.0; scripts in docs-system: check_git.py
     privacy-compliance/  markets -> laws (researched) -> data inventory; core checklist on the GDPR principles; review, audit
-PROJECT_INSTRUCTIONS.md  paste into each Project's instructions
+PROJECT_INSTRUCTIONS.md  one sentence to paste, only for a Project lead that works outside the repository
 ```
 
 Loaded from the plugin, names are namespaced: `wolfpack:architect`, `/wolfpack:feature-workflow`.
@@ -158,7 +159,7 @@ Loaded from the plugin, names are namespaced: `wolfpack:architect`, `/wolfpack:f
    claude plugin install wolfpack@mstfcck-plugins
    ```
 4. For Project cloud threads, upload the plugin as a .zip at claude.ai/customize/plugins (`make package` writes `dist/wolfpack-<version>.zip`: the contents of `plugins/wolfpack`, with `.claude-plugin/plugin.json` at the top level) and enable it. Upload a new zip after each plugin change. Cloud threads do not load plugins installed only in local settings.
-5. In each Project, paste `PROJECT_INSTRUCTIONS.md` into Project settings > Memory and fill in "This app".
+5. Nothing to paste for a session that starts inside a repository: the hook tells it to load the `project-lead` skill, and the rules arrive with each plugin version. Only for a Project lead that works outside the repository: paste the one sentence of `PROJECT_INSTRUCTIONS.md` into Project settings > Memory, once. There is no form to fill in: the team reads the code and asks you, and writes the answers to `docs/product/brief.md` and `docs/memory.md`.
 6. First work in each app: start the `adapter` agent. It installs the docs system; in an app that has code or documents it also runs the adaptation (see "Existing projects and updates"). Then the market hunt and the brief.
 
 ## Existing projects and updates
@@ -205,7 +206,7 @@ python3 bench/run.py --compare v0.16.0 my-change
 ## Limits to know
 
 - The checker proves that the documents of a stage exist and have the right status. It cannot prove that the Brain really approved, or that the content is good.
-- Plugin hooks run in Project cloud threads (tested 2026-12-03: the role-lane hook blocked a write in a thread). A cloud thread does not hold a subagent on a hook block. The Project lead works outside the repository, so the hooks do not apply to it; it follows the project instructions only.
+- Plugin hooks run in Project cloud threads (tested 2026-12-03: the role-lane hook blocked a write in a thread). A cloud thread does not hold a subagent on a hook block. The Project lead works outside the repository, so the hooks do not apply to it; it follows the project instructions only. Whether such a lead can load the plugin's `project-lead` skill is not tested: `PROJECT_INSTRUCTIONS.md` says what to paste when it cannot.
 - Market and research work needs web access; a cloud environment with restricted network access limits it.
 - Agents cannot message each other; the documents and the lead thread carry the communication.
 - Whether a Project thread can read and publish Claude Design artifacts is not stated in the official docs. `design-process` covers both cases.
