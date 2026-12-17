@@ -148,18 +148,16 @@ Loaded from the plugin, names are namespaced: `wolfpack:architect`, `/wolfpack:f
 1. Push this folder to a GitHub repository.
 2. Validate:
    ```bash
-   claude plugin validate .
-   claude plugin validate ./plugins/wolfpack
-   python3 plugins/wolfpack/skills/docs-system/scripts/check_docs.py --selftest
-   python3 plugins/wolfpack/hooks/test_hook.py
+   make test      # the Python checks and tests: what CI runs
+   make check     # test, then `claude plugin validate` and `claude plugin test` (the band's tests)
    ```
-   CI (`.github/workflows/test.yml`) runs the Python checks and tests. `claude plugin validate` and `claude plugin test` (the band's tests) are not in CI: run these two by hand.
+   CI (`.github/workflows/test.yml`) runs `make test`. The two `claude` checks are not in CI: run `make check` by hand.
 3. Use it locally:
    ```bash
    claude plugin marketplace add <owner>/<repo>
    claude plugin install wolfpack@mstfcck-plugins
    ```
-4. For Project cloud threads, upload the plugin as a .zip at claude.ai/customize/plugins (zip the contents of `plugins/wolfpack`, with `.claude-plugin/plugin.json` at the top level) and enable it. Upload a new zip after each plugin change. Cloud threads do not load plugins installed only in local settings.
+4. For Project cloud threads, upload the plugin as a .zip at claude.ai/customize/plugins (`make package` writes `dist/wolfpack-<version>.zip`: the contents of `plugins/wolfpack`, with `.claude-plugin/plugin.json` at the top level) and enable it. Upload a new zip after each plugin change. Cloud threads do not load plugins installed only in local settings.
 5. In each Project, paste `PROJECT_INSTRUCTIONS.md` into Project settings > Memory and fill in "This app".
 6. First work in each app: start the `adapter` agent. It installs the docs system; in an app that has code or documents it also runs the adaptation (see "Existing projects and updates"). Then the market hunt and the brief.
 
