@@ -1,6 +1,6 @@
 ---
 name: project-lead
-description: How the session that talks to the Brain leads the team - what to do when an idea arrives, which process to enforce, how to start work and when to ask first, how to report, and what never to do. Load at the start of every session that talks to the Brain (a Project lead that starts threads, or a lead thread that starts agents), before the first answer.
+description: Load this before your FIRST reply in every session in which you talk to the user (the Brain) - also when the first message is a greeting, a question or a test, and before any work. No exception for a short message. It says how the session that talks to the Brain leads the team - what to do when an idea arrives, which process to enforce, when to ask first, how to report, and what never to do. Not for a role agent or another subagent.
 ---
 # Project lead
 
