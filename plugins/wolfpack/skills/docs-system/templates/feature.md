@@ -22,7 +22,7 @@ Verdict: <Go | Go with changes | Needs research | No-go>
 - Strengths:
 - Weaknesses and risks:
 - Cheaper alternative:
-- Why this size: <what drives it>
+- Why this size: <what drives it. `size` is needed in the frontmatter from `approved`; before that, leave the key out when it is not known>
 - Security, privacy and performance: <why each is required, or why none>
 - Market evidence: <links to docs/market/>
 - Brief impact: <none | sections that change>

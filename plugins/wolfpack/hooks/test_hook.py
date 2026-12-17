@@ -82,6 +82,34 @@ def main():
         for rel in ("docs/_tools/check_docs.py", "docs/_templates/issue.md"):
             assert write(rel) == 2 and write(rel, "wolfpack:adapter") == 2, rel
 
+        # a shell write by a documents-only role is caught at its stop, and the lead thread is held too
+        def work(agent, rel):
+            (root / rel).parent.mkdir(exist_ok=True)
+            (root / rel).write_text("x\n")
+            feature.write_text(feature.read_text().replace("## Log\n", f"## Log\n- 2026-12-01 docs-keeper: run {agent}.\n"))
+            return hook("stop", agent_type="wolfpack:docs-keeper", agent_id=agent)
+
+        hook("stop", agent_type="wolfpack:architect", agent_id="a2")  # no role that writes code runs now
+        hook("subagent-start", agent_type="wolfpack:docs-keeper", agent_id="k1")
+        code, _, err = work("k1", "src/alone.py")
+        assert code == 2 and "Undo your changes" in err and "src/alone.py" in err, err
+        code, _, err = hook("stop")
+        assert code == 2 and "docs-keeper: ?? src/alone.py" in err and "Undo these changes" in err, err
+        # a role that writes code worked at the same time: the files can be its work, so nobody is blocked or told to undo
+        hook("subagent-start", agent_type="wolfpack:docs-keeper", agent_id="k2")
+        hook("subagent-start", agent_type="wolfpack:developer", agent_id="d1")
+        assert work("k2", "src/beside.py")[0] == 0  # the developer still runs
+        code, out, err = hook("stop")
+        said = json.loads(out)["systemMessage"]
+        assert code == 0 and "src/beside.py" in said and "parallel agent" in said and "src/alone.py" not in said and "ndo these" not in said + err, (out, err)
+        hook("subagent-start", agent_type="wolfpack:docs-keeper", agent_id="k3")
+        hook("stop", agent_type="wolfpack:developer", agent_id="d1")
+        assert work("k3", "src/after.py")[0] == 0  # the developer stopped after this role started
+        assert "src/after.py" in json.loads(hook("stop")[1])["systemMessage"]
+        hook("subagent-start", agent_type="wolfpack:docs-keeper", agent_id="k4")
+        assert work("k4", "src/late.py")[0] == 2 and hook("stop")[0] == 2  # no role that writes code since this one started
+        assert hook("stop")[0] == 0
+
         # a checker that stops without an answer is not a pass
         (root / "docs/bad.md").write_bytes(b"\xff\xfe")
         code, _, err = hook("stop")
@@ -89,14 +117,18 @@ def main():
         (root / "docs/bad.md").unlink()
         assert hook("stop")[0] == 0
 
-        # the project is not on this version: the adaptation comes first, and a session does not finish as if all were checked
+        # the project is not on this version: the Brain is told and asked. Nothing starts the adaptation on its own, and only the adapter is held
         template = root / "docs/_templates/issue.md"
         plain = template.read_text()
         template.write_text(plain + "\n## Extra\n")
         out = hook("session-start")[1]
         assert "ADAPT FIRST: 1 installed file(s) differ" in out and "--init" in out and str(root) in out, out
-        code, _, err = hook("stop")
-        assert code == 2 and "Start the `adapter` agent" in err, err
+        assert "Only the Brain's words start the adaptation" in out, out
+        code, out, err = hook("stop")
+        assert code == 0 and err == "" and "The docs check did not run" in json.loads(out)["systemMessage"], (out, err)
+        assert hook("stop", agent_type="wolfpack:developer", agent_id="b1") == (0, "", "")
+        code, _, err = hook("stop", agent_type="wolfpack:adapter", agent_id="b2")
+        assert code == 2 and "The adaptation is your work" in err, err
         template.write_text(plain)
         stamp = root / "docs/_tools/wolfpack.json"
         stamp.write_text('{"version": "0.20.1"}\n')

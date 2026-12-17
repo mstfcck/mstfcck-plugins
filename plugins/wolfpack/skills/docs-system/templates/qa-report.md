@@ -11,6 +11,8 @@ max_lines: 80
 ## Verdict
 <Passed | Failed | Incomplete>. Build tested: <branch or commit>.
 <Passed: no row fails, and every row this environment can run was run. "Not verifiable" rows with manual steps for the Brain do not block. Failed: a row fails. Incomplete: a row that this environment can run was not run.>
+<Only on the Brain's words: "Failed, overridden by the Brain." with a link to the accepted decision of this feature. The status stays `failed`, and each failed criterion keeps an open issue that names it.>
+<A second run of the same name on one day is the file `{name}-r2.md`, then `-r3`. The latest one counts.>
 
 ## Results
 | Criterion (AC-n) | Platform / locale | How checked | Result (pass / fail / not verifiable) | Evidence |

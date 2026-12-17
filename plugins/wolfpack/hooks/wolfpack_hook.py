@@ -11,6 +11,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROLES = {"product-strategist", "market-hunter", "domain-researcher", "uxui-designer", "design-reviewer",
@@ -72,8 +73,10 @@ def behind(b):
 def adapt_first(root, b):
     why = behind(b)
     if why:
-        return (f"\n\nADAPT FIRST: {why}. Before any other work, start the `adapter` agent (`project-adaptation`): it runs "
-                f"`python3 \"{CHECKER}\" --init --ci \"{root}\"` and brings every document to this version's form.")
+        return (f"\n\nADAPT FIRST: {why}. Tell the Brain this before any other work, and ask. Only the Brain's words start the "
+                f"adaptation: never start the `adapter` agent on your own. When the Brain says so, start it (`project-adaptation`): it runs "
+                f"`python3 \"{CHECKER}\" --init --ci \"{root}\"` and brings every document to this version's form. "
+                "Until then the docs check of this version cannot judge the project, and the hook does not run it.")
     state = (b or {}).get("adaptation") or {}
     if state.get("archived") and state.get("status") != "done":
         return (f"\n\nADAPTATION OPEN: docs/_archive holds {state['archived']} file(s) of the project's earlier form, and docs/adaptation.md "
@@ -163,6 +166,15 @@ def state_dir(root):
     d = root / ".git" / "wolfpack" if (root / ".git").is_dir() else Path(tempfile.gettempdir()) / "wolfpack"
     d.mkdir(parents=True, exist_ok=True)
     return d
+
+
+def beside_code(root, snap):
+    """True when a role that writes code worked while this documents-only role did: one runs now (its `running-` file,
+    not older than a day), or one stopped after this role started. Then a changed file outside docs/ can be its work."""
+    d = state_dir(root)
+    stopped = d / "code-stopped"
+    return (any(time.time() - f.stat().st_mtime < 86400 for f in d.glob("running-*"))
+            or (stopped.is_file() and stopped.stat().st_mtime_ns >= snap.stat().st_mtime_ns))
 
 
 def log(root, text):
@@ -271,6 +283,14 @@ def main():
     snap = state_dir(root) / f"agent-{data.get('agent_id')}.json"
     before = state_dir(root) / f"docs-{data.get('agent_id')}.json"
     note = ""
+    if role in ROLES - DOCS_ONLY and data.get("agent_id") and mode in ("subagent-start", "stop"):
+        # Which roles that write code work now, so a documents-only role is not blamed for their files (`beside_code`).
+        running = state_dir(root) / f"running-{data['agent_id']}"
+        if mode == "stop":
+            running.unlink(missing_ok=True)
+            (state_dir(root) / "code-stopped").write_text("")
+        else:
+            running.write_text(role)
     if mode == "stop":
         try:
             row = record(root, data, role)
@@ -286,6 +306,8 @@ def main():
             f.write(json.dumps({"date": datetime.date.today().isoformat(), "mode": mode, "role": role or "lead",
                                 "version": version(), "message": said.getvalue().strip()[:600]}) + "\n")
         print(said.getvalue().rstrip() + FEEDBACK, file=sys.stderr)
+    elif mode == "stop" and said.getvalue():
+        note = "\n".join(filter(None, [said.getvalue().strip(), note]))  # a notice that does not block is for the Brain
     elif said.getvalue():
         print(said.getvalue(), end="", file=sys.stderr)
     if note and code == 0:
@@ -331,8 +353,13 @@ def act(mode, data, root, role, path, target, snap, before):
         viol = state_dir(root) / "violations.json"
         if not role and viol.is_file():
             now = outside_docs(root)
-            left = [f"{r}: {line}" for r, line in json.loads(viol.read_text()) if line in now]
+            held = [(r, line, bool(more and more[0])) for r, line, *more in json.loads(viol.read_text()) if line in now]
             viol.unlink()
+            left, shared = ([f"{r}: {line}" for r, line, beside in held if beside is want] for want in (False, True))
+            if shared:
+                print("wolfpack: files outside docs/ changed while a role that writes documents only worked, and a role that writes code "
+                      "worked at the same time:\n" + "\n".join(shared[:20]) + "\nThey can be the work of the parallel agent, so nothing is blocked "
+                      "and nothing is to undo. Look at them only if no agent was asked to change these files.", file=sys.stderr)
             if left:
                 print("wolfpack: a role that writes documents only changed files outside docs/:\n" + "\n".join(left[:20])
                       + "\nUndo these changes, or tell the Brain why they stay.", file=sys.stderr)
@@ -341,8 +368,11 @@ def act(mode, data, root, role, path, target, snap, before):
             new = sorted(outside_docs(root) - set(json.loads(snap.read_text())))
             if new:
                 # A cloud thread does not hold a subagent on this exit code, so the lead thread checks again when it stops.
-                held = json.loads(viol.read_text()) if viol.is_file() else []
-                viol.write_text(json.dumps(held + [[role, line] for line in new]))
+                held, beside = json.loads(viol.read_text()) if viol.is_file() else [], beside_code(root, snap)
+                viol.write_text(json.dumps(held + [[role, line, beside] for line in new]))
+                if beside:  # not this role's files for certain: the lead thread tells the Brain, and nobody is told to undo
+                    new = []
+            if new:
                 print(f"wolfpack: files outside docs/ changed while the {role} worked:\n" + "\n".join(new[:20])
                       + "\nThis role writes documents only. Undo your changes to these files. "
                       "If another agent made them, say so in your report.", file=sys.stderr)
@@ -357,10 +387,15 @@ def act(mode, data, root, role, path, target, snap, before):
                       "If this run needed none, say why in your report.", file=sys.stderr)
                 return 2
         why = behind(read_board(root)) if (root / "docs" / "_templates").is_dir() else ""
-        if why:
-            print(f"wolfpack: {why}. The checks of this version cannot judge the project until it is adapted. "
-                  f"Start the `adapter` agent (`project-adaptation`), or tell the Brain why you cannot.", file=sys.stderr)
+        if why and role == "adapter":
+            print(f"wolfpack: {why}. The adaptation is your work: run step 1 of `project-adaptation`, or say in your report why you cannot.", file=sys.stderr)
             return 2
+        if why:
+            # The adaptation starts on the Brain's words only: a block here made the session start it without an answer.
+            if not role:
+                print(f"wolfpack: {why}. The docs check did not run: this version cannot judge the project until it is adapted. "
+                      "To adapt it, say: start the adapter agent.", file=sys.stderr)
+            return 0
         for name, lead_in in (("check_docs.py", "the docs check fails. Fix these before you finish, or tell the Brain why you cannot"),
                               ("check_git.py", "the branch name or a commit message breaks the git conventions (see the `git-conventions` skill). "
                                                "Fix what is not pushed yet; for pushed history, tell the Brain")):

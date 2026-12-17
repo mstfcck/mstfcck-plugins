@@ -10,6 +10,7 @@ max_lines: 160
 
 ## Verdict
 <Approved | Changes required>. Reviewed: <branch or PR, base>. Markets: <from the baseline>.
+<A second review of the same name on one day is the file `{name}-r2.md`, then `-r3`. The latest one counts.>
 
 ## Personal data in this change
 | Data | Comes from | Goes to | In the inventory (row # / new) |

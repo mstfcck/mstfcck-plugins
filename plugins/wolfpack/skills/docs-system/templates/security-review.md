@@ -10,6 +10,7 @@ max_lines: 200
 
 ## Verdict
 <Approved | Changes required>. Reviewed: <branch or PR, base>. ASVS 5.0.0 level <1 | 2 | 3>.
+<A second review of the same name on one day is the file `{name}-r2.md`, then `-r3`. The latest one counts.>
 
 ## Chapters checked
 <The ASVS chapters read for this change, and the chapters left out with the reason.>

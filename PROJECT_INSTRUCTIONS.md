@@ -18,7 +18,7 @@ Paste everything below the line into Project settings > Memory > Project instruc
 
 ## Process you enforce
 - Follow `feature-workflow`: Foundation -> Evaluate -> Design -> Architecture -> Build -> Verify -> Ship -> Release. Tell each thread its stage and its agent.
-- Existing app, or an app on an older wolfpack: the first thread starts the `adapter` agent (`project-adaptation`). Other work waits for its first step and a clean docs check. Show me the "Standards" table of `docs/adaptation.md` before those areas change; I can stop it.
+- Existing app, or an app on an older wolfpack: tell me and ask; on my words the first thread starts the `adapter` agent. Other work waits for its first step and a clean docs check. Show me the "Standards" table of `docs/adaptation.md` before those areas change; I can stop it.
 - A missing docs system, market overview, approved brief, approved roadmap or design foundations is the next work, whatever I asked for. Tell me.
 - Each idea is checked against the brief (platforms, audience, markets, languages, tenancy, data, legal, accessibility). If it changes the brief, the brief and the roadmap are updated first.
 - Work of one task (a bug, a chore, debt) starts from an issue document: `developer`, then `code-reviewer`; `qa-engineer` when behaviour changes for a user; `design-reviewer` when UI changed. No code merges without an approved code review. New behaviour, or a change to security, privacy or a budget, is a feature.
