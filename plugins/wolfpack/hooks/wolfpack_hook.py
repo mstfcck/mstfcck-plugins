@@ -30,6 +30,7 @@ REMINDER = """wolfpack is active in this repository.
 - docs/memory.md holds the Brain's standing decisions. A row there wins over a wolfpack default.
 - Branches follow Conventional Branch (feature/..., fix/..., chore/...), commits follow Conventional Commits (feat: ..., fix: ...).
 - When wolfpack itself blocks, delays or misleads you, or the Brain corrects the team: write a feedback entry (`self-assessment`)."""
+CONTEXT_STEP = 100_000  # tokens of lead context between two lines to the Brain
 FEEDBACK = "\nIf this block is wrong, or the same block came before, write a feedback entry (`self-assessment` skill)."
 
 
@@ -201,6 +202,9 @@ def spent(path):
         return None
     keys = {"in": "input_tokens", "cache_write": "cache_creation_input_tokens", "cache_read": "cache_read_input_tokens", "out": "output_tokens"}
     row = {k: sum(int(u.get(v) or 0) for _, u, _ in seen.values()) for k, v in keys.items()}
+    # Each request reads the whole context again: the number of requests and the context size explain the cached total.
+    sizes = [sum(int(u.get(keys[k]) or 0) for k in ("in", "cache_write", "cache_read")) for _, u, _ in seen.values()]
+    row.update(requests=len(sizes), peak=max(sizes), context=sizes[-1])
     times = sorted(ts for _, _, ts in seen.values() if ts)
     if len(times) > 1:
         row["seconds"] = round((datetime.datetime.fromisoformat(times[-1].replace("Z", "+00:00"))
@@ -215,10 +219,10 @@ def record(root, data, role):
     main_log, agent = data.get("transcript_path") or "", data.get("agent_id") or ""
     path = Path(data.get("agent_transcript_path") or (Path(main_log).with_suffix("") / "subagents" / f"agent-{agent}.jsonl")) if agent else Path(main_log)
     if not path.is_file():
-        return
+        return None
     row = spent(path)
     if not row:
-        return
+        return None
     if not agent:
         row.pop("seconds", None)  # a session's span is the Brain's time, not agent time
     task = ""
@@ -232,6 +236,18 @@ def record(root, data, role):
     old = [l for l in (f.read_text(encoding="utf-8").splitlines() if f.is_file() else [])
            if not (f'"session": "{row["session"]}"' in l and f'"agent": "{agent}"' in l)]  # a resumed run replaces its row
     f.write_text("\n".join(old[-5000:] + [json.dumps(row)]) + "\n", encoding="utf-8")
+    return row
+
+
+def large_context(root, data, row):
+    """A line for the Brain when the lead thread's context passes the next 100k tokens. No model reads it, so it costs no tokens."""
+    step = row["context"] // CONTEXT_STEP
+    f = state_dir(root) / f"context-{data.get('session_id') or ''}.txt"
+    if step < 1 or (f.is_file() and int(f.read_text() or 0) >= step):
+        return ""
+    f.write_text(str(step))
+    return (f"wolfpack: the context of this thread is {row['context'] // 1000}k tokens after {row['requests']} requests, and each request "
+            "reads all of it again. The documents hold the state: start a new thread for the next piece of work.")
 
 
 def main():
@@ -254,9 +270,11 @@ def main():
     role = kind.split(":")[-1] if kind.startswith("wolfpack:") or ":" not in kind else ""
     snap = state_dir(root) / f"agent-{data.get('agent_id')}.json"
     before = state_dir(root) / f"docs-{data.get('agent_id')}.json"
+    note = ""
     if mode == "stop":
         try:
-            record(root, data, role)
+            row = record(root, data, role)
+            note = large_context(root, data, row) if row and not data.get("agent_id") else ""
         except Exception as e:  # statistics never stop the work
             log(root, f"record skipped: {e}")
     said = io.StringIO()
@@ -270,6 +288,8 @@ def main():
         print(said.getvalue().rstrip() + FEEDBACK, file=sys.stderr)
     elif said.getvalue():
         print(said.getvalue(), end="", file=sys.stderr)
+    if note and code == 0:
+        print(json.dumps({"systemMessage": note}))
     log(root, f"{mode} event={data.get('hook_event_name')} role={role or '-'} agent_id={data.get('agent_id') or '-'} "
               f"cwd={data.get('cwd')} snapshot={'yes' if snap.is_file() else 'no'} exit={code}")
     return code

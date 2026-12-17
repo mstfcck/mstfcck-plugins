@@ -106,10 +106,23 @@ def main():
         check_docs.init(root)
         assert "ADAPT" not in hook("session-start")[1] and hook("stop")[0] == 0
 
+        # statistics: one row per session with its requests and context size, and one line for the Brain per 100k of context
+        talk = Path(tmp) / "talk.jsonl"
+        say = lambda i, read: json.dumps({"type": "assistant", "message": {"id": f"m{i}", "model": "x", "usage": {
+            "input_tokens": 10, "cache_creation_input_tokens": 90, "cache_read_input_tokens": read, "output_tokens": 5}}})
+        talk.write_text("\n".join([say(1, 50_000), say(1, 50_000), say(2, 120_000)]) + "\n")
+        code, out, _ = hook("stop", transcript_path=str(talk), session_id="s1")
+        row = json.loads((root / ".git/wolfpack/runs.jsonl").read_text().splitlines()[-1])
+        assert code == 0 and (row["requests"], row["peak"], row["context"]) == (2, 120_100, 120_100), row
+        assert "120k tokens after 2 requests" in json.loads(out)["systemMessage"], out
+        assert hook("stop", transcript_path=str(talk), session_id="s1")[1] == ""
+        assert "| lead | 1 | 2 | 120k |" in check_docs.stats_report(root)
+
         # what the project had before: the adaptation stays open until every archived file has its row
         (root / "docs/notes.md").write_text("# Notes\n")
         assert check_docs.init(root) == ["notes.md"]
         assert "ADAPTATION OPEN: docs/_archive holds 1 file(s)" in hook("session-start")[1]
+
     print("hook tests passed")
 
 
